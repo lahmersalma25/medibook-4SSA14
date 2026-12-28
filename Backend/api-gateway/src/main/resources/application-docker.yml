@@ -1,0 +1,19 @@
+spring:
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8099/realms/medibook
+          jwk-set-uri: http://keycloak:8099/realms/medibook/protocol/openid-connect/certs
+eureka:
+  client:
+    service-url:
+      defaultZone: http://eureka-server:8761/eureka
+management:
+  zipkin:
+    tracing:
+      endpoint: http://zipkin:9411/api/v2/spans
+logging:
+  structured:
+    format:
+      console: ecs

@@ -1,0 +1,161 @@
+# MediBook - version Docker Hub (KillerCoda) : images déjà poussées, aucun build local.
+# Usage : DOCKERHUB_USER=<compte> docker compose -f docker-compose.hub.yml up -d
+# (copier aussi le dossier docker/ pour le realm Keycloak et le script PostgreSQL)
+# Lancement : docker compose up -d --build
+#   Eureka      http://localhost:8761
+#   Gateway     http://localhost:8085   (Swagger unifié : /swagger-ui.html)
+#   Keycloak    http://localhost:8099   (admin / admin, realm "medibook")
+#   RabbitMQ    http://localhost:15672  (guest / guest)
+#   Zipkin      http://localhost:9411   (traces distribuées)
+# Scalabilité horizontale : docker compose up -d --scale medecins-service=2
+# Docker Hub : DOCKERHUB_USER=<compte> docker compose build && docker compose push
+name: medibook
+
+services:
+  # ------------------------------------------------------------------ infrastructure
+  postgres-medecins:
+    image: postgres:16-alpine
+    container_name: medibook-postgres-medecins
+    environment:
+      POSTGRES_DB: medecins_db
+      POSTGRES_USER: medibook
+      POSTGRES_PASSWORD: medibook
+    ports:
+      - "5433:5432"
+    volumes:
+      - medecins_data:/var/lib/postgresql/data
+      - ./docker/postgres/init-medecins.sql:/docker-entrypoint-initdb.d/init-medecins.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U medibook -d medecins_db"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: medibook-rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+    restart: unless-stopped
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.3.1
+    container_name: medibook-keycloak
+    command: start-dev --http-port=8099 --import-realm
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      KC_HOSTNAME: http://localhost:8099      # issuer identique pour Postman et pour les conteneurs
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HEALTH_ENABLED: "true"
+    ports:
+      - "8099:8099"
+    volumes:
+      - ./docker/keycloak:/opt/keycloak/data/import:ro
+    restart: unless-stopped
+
+  zipkin:
+    image: openzipkin/zipkin:3
+    container_name: medibook-zipkin
+    ports:
+      - "9411:9411"
+    restart: unless-stopped
+
+  eureka-server:
+    image: ${DOCKERHUB_USER:-medibook}/eureka-server:1.0.0
+    container_name: medibook-eureka
+    ports:
+      - "8761:8761"
+    environment:
+      EUREKA_HOSTNAME: eureka-server
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:8761/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  config-server:
+    image: ${DOCKERHUB_USER:-medibook}/config-server:1.0.0
+    container_name: medibook-config
+    ports:
+      - "8888:8888"
+    environment:
+      EUREKA_URL: http://eureka-server:8761/eureka
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:8888/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  # ------------------------------------------------------------------ microservice Médecins et Disponibilités
+  medecins-service:
+    image: ${DOCKERHUB_USER:-medibook}/medecins-service:1.0.0
+    # pas de container_name : le service peut être répliqué (--scale), Eureka + LoadBalancer répartissent
+    ports:
+      - "8081-8083:8081"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      CONFIG_SERVER_URL: http://config-server:8888
+      EUREKA_URL: http://eureka-server:8761/eureka
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-medecins:5432/medecins_db
+      SPRING_DATASOURCE_USERNAME: medibook
+      SPRING_DATASOURCE_PASSWORD: medibook
+      RABBITMQ_HOST: rabbitmq
+      KEYCLOAK_ISSUER_URI: http://localhost:8099/realms/medibook
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8099/realms/medibook/protocol/openid-connect/certs
+      ZIPKIN_URL: http://zipkin:9411/api/v2/spans
+    depends_on:
+      postgres-medecins:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      config-server:
+        condition: service_healthy
+      keycloak:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:8081/actuator/health/readiness"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+
+  # Autres microservices de l'équipe : à ajouter ici sur le même modèle
+  # (utilisateurs-service, rendezvous-service, dossiers-patients-service, notifications-service, analytique-service),
+  # chacun avec SA propre base de données.
+
+  # ------------------------------------------------------------------ point d'entrée unique
+  api-gateway:
+    image: ${DOCKERHUB_USER:-medibook}/api-gateway:1.0.0
+    container_name: medibook-gateway
+    ports:
+      - "8085:8085"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      CONFIG_SERVER_URL: http://config-server:8888
+      EUREKA_URL: http://eureka-server:8761/eureka
+      KEYCLOAK_ISSUER_URI: http://localhost:8099/realms/medibook
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8099/realms/medibook/protocol/openid-connect/certs
+      ZIPKIN_URL: http://zipkin:9411/api/v2/spans
+      LB_RANDOM: "false"            # true : algorithme Random pour medecins-service (atelier Gateway)
+    depends_on:
+      config-server:
+        condition: service_healthy
+      medecins-service:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  medecins_data:
