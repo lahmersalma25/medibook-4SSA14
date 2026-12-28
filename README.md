@@ -1,0 +1,126 @@
+# MediBook — plateforme de réservation médicale
+
+Mini-projet du module **Architecture Web Distribuée (MT-41)** — ESPRIT, 4e année, 2026-2027.
+
+Les patients recherchent un praticien et consultent ses disponibilités, les médecins organisent leurs créneaux et
+leurs rendez-vous, l'administrateur supervise la plateforme. L'application est découpée en microservices, un par
+domaine métier, chacun avec sa propre base de données.
+
+## Équipe et répartition
+
+| Membre | Microservice |
+|---|---|
+| Khalil Ben Othmen | Gestion des Utilisateurs (`utilisateurs-service`) |
+| Salma Lahmer | **Médecins et Disponibilités (`medecins-service`)** — implémenté dans ce dépôt |
+| Fatma Ben Tarjem | Rendez-vous (`rendezvous-service`) |
+| Hiba Ghrandi | Gestion des Dossiers Patients (`dossiers-patients-service`) |
+| Collectif | Analytique et aide à la décision (technologie avancée), infrastructure |
+
+## Architecture
+
+```
+Angular ──► API Gateway (:8085) ──lb://──► microservices Spring Boot ──► une base par service
+                │  JWT Keycloak (:8099)        │  Eureka (:8761) · Config Server (:8888)
+                └──────────────────────────────┴─► RabbitMQ (:5672) pour les événements
+```
+
+Diagramme complet : [Documentation/Diagrams/architecture.md](Documentation/Diagrams/architecture.md) ·
+dossier de conception du microservice Médecins :
+[Documentation/medecins-service.md](Documentation/medecins-service.md).
+
+| Composant | Technologie | Port |
+|---|---|---|
+| API Gateway | Spring Cloud Gateway (WebFlux), Resilience4j, Spring Security OAuth2, rate limiting par profil | 8085 |
+| Découverte | Netflix Eureka | 8761 |
+| Configuration | Spring Cloud Config Server (backend native) | 8888 |
+| Identité | Keycloak 26.3 (realm `medibook`) | 8099 |
+| Messagerie | RabbitMQ 3.13 (management : 15672) | 5672 |
+| Traces | Zipkin 3 (Micrometer Tracing) | 9411 |
+| medecins-service | Spring Boot 3.5, Java 17, PostgreSQL 16, Flyway, OpenFeign, AMQP | 8081 |
+
+## Structure du dépôt
+
+```
+MediBook/
+├── Backend/
+│   ├── medecins-service/      microservice Médecins et Disponibilités
+│   ├── api-gateway/           point d'entrée unique
+│   ├── eureka-server/         annuaire des services
+│   └── config-server/         configuration centralisée (config/*.yml)
+├── Frontend/                  application Angular
+├── Documentation/
+│   ├── Presentation/          support de la validation 1
+│   ├── Diagrams/              architecture, modèle de données, séquences (Mermaid)
+│   ├── Postman/               collection de démonstration
+│   ├── Dossier-technique-medecins-service.docx   dossier technique (Word)
+│   └── medecins-service.md    dossier de conception du microservice
+├── docker/                    realm Keycloak importé, script d'init PostgreSQL
+├── docker-compose.yml
+├── docker-compose.hub.yml     variante Docker Hub / KillerCoda
+└── README.md
+```
+
+## Lancement
+
+### Avec Docker (environnement complet)
+
+```bash
+docker compose up -d --build
+```
+
+Puis : Eureka <http://localhost:8761> · Swagger unifié <http://localhost:8085/swagger-ui.html> ·
+Keycloak <http://localhost:8099> (admin / admin) · RabbitMQ <http://localhost:15672> (guest / guest) ·
+Zipkin <http://localhost:9411> (traces).
+
+Plusieurs instances du service : `docker compose up -d --scale medecins-service=2`. Publication sur Docker Hub :
+`DOCKERHUB_USER=<compte> docker compose build`, puis `docker compose push` ; exécution sur KillerCoda avec
+`docker-compose.hub.yml` (aucun build).
+
+Comptes du realm `medibook` (mot de passe `password`) : `admin1` (ADMIN), `dr.bensalah` et `dr.trabelsi` (MEDECIN),
+`patient1` (PATIENT) ; client à compte de service `rendezvous-service` (rôle SERVICE, secret
+`medibook-rendezvous-secret`). Des médecins et créneaux de démonstration sont créés au premier démarrage.
+
+Obtenir un jeton puis appeler l'API :
+
+```bash
+TOKEN=$(curl -s -d grant_type=password -d client_id=medibook-frontend -d username=patient1 -d password=password \
+  http://localhost:8099/realms/medibook/protocol/openid-connect/token | jq -r .access_token)
+curl -H "Authorization: Bearer $TOKEN" "http://localhost:8085/api/medecins?specialiteId=2"
+```
+
+La collection [Documentation/Postman](Documentation/Postman/MediBook-medecins-service.postman_collection.json)
+déroule le scénario complet (jetons, recherche, créneaux, réservation, double réservation 409…).
+
+### Sans Docker (développement du microservice)
+
+Java 17+ et Maven 3.9 :
+
+```bash
+cd Backend/eureka-server   && mvn spring-boot:run      # optionnel
+cd Backend/config-server   && mvn spring-boot:run      # optionnel
+cd Backend/medecins-service && mvn spring-boot:run -Dspring-boot.run.profiles=local
+cd Backend/api-gateway     && mvn spring-boot:run      # optionnel
+```
+
+Le profil `local` utilise H2 en mode PostgreSQL et désactive la consommation RabbitMQ. Les jetons sont attendus
+d'un Keycloak sur `localhost:8099` (realm `medibook`).
+
+### Tests
+
+```bash
+cd Backend/medecins-service && mvn test   # 27 tests : PostgreSQL et broker AMQP embarqués, WireMock
+cd Backend/api-gateway      && mvn test   # 11 tests : sécurité, repli, rate limiting
+```
+
+## Choix techniques principaux
+
+- **Une base par service** ; pour Médecins : PostgreSQL (contraintes d'unicité, transactions ACID contre la double
+  réservation, recherches multicritères), schéma versionné par Flyway.
+- **Synchrone (OpenFeign)** quand l'appelant a besoin de la réponse pour continuer (Rendez-vous vérifie et réserve un
+  créneau ; Médecins vérifie un compte) avec timeout, retry et circuit breaker.
+- **Asynchrone (RabbitMQ)** pour annoncer un fait (`rendezvous.cree`, `disponibilite.annulee`…), avec consommation
+  idempotente et dead-letter queue.
+- **Sécurité en deux niveaux** : la Gateway valide le JWT Keycloak et filtre par rôle ; chaque service revalide et
+  applique des règles fines (propriété des ressources).
+- **Erreurs normalisées** (Problem Details, RFC 9457), documentation OpenAPI générée, identifiant de corrélation
+  propagé de bout en bout.

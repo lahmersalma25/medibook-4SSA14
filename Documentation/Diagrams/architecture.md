@@ -1,0 +1,44 @@
+# Diagramme d'architecture — MediBook
+
+```mermaid
+flowchart LR
+    Angular["Front-end Angular<br/>:4200"] -->|HTTPS + JWT| GW
+
+    subgraph Docker["Docker Compose (réseau medibook)"]
+        KC["Keycloak 26<br/>realm medibook :8099"]
+        EU["Eureka Server :8761"]
+        CS["Config Server :8888"]
+        GW["API Gateway<br/>Spring Cloud Gateway :8085"]
+        MQ[("RabbitMQ :5672")]
+
+        GW -->|lb://medecins-service| MED["medecins-service :8081<br/>Médecins et Disponibilités"]
+        GW -->|lb://utilisateurs-service| USR["utilisateurs-service"]
+        GW -->|lb://rendezvous-service| RDV["rendezvous-service"]
+        GW -->|lb://dossiers-patients-service| DOS["dossiers-patients-service"]
+        GW -->|lb://notifications-service| NOT["notifications-service"]
+
+        MED --- DBM[("PostgreSQL<br/>medecins_db")]
+        USR --- DBU[("base Utilisateurs")]
+        RDV --- DBR[("base Rendez-vous")]
+        DOS --- DBD[("base Dossiers")]
+        NOT --- DBN[("base Notifications")]
+
+        RDV -.->|OpenFeign : vérifier / réserver un créneau| MED
+        MED -.->|OpenFeign : vérifier le compte médecin| USR
+        RDV ==>|rendezvous.cree / rendezvous.annule| MQ
+        MQ ==> MED
+        MED ==>|medecin.* / disponibilite.*| MQ
+        MQ ==> NOT
+        MQ ==> RDV
+    end
+
+    GW -. valide JWT (JWKS) .-> KC
+    MED -. valide JWT (JWKS) .-> KC
+    MED -. enregistrement + heartbeat .-> EU
+    GW -. découverte .-> EU
+    MED -. configuration .-> CS
+    GW -. configuration .-> CS
+```
+
+Légende : trait plein = HTTP client → Gateway → service ; pointillé fin = appel synchrone OpenFeign
+ou transverse (Eureka, Config, Keycloak) ; trait épais = événement asynchrone RabbitMQ.
