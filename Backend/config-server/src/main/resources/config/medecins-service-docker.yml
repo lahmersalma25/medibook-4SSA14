@@ -1,0 +1,8 @@
+# Surcharges pour l'environnement docker-compose
+medibook:
+  demo:
+    enabled: true
+  utilisateurs:
+    # Le microservice Utilisateurs (autre membre de l'équipe) n'est pas dans ce compose :
+    # passer à true dès qu'il est intégré.
+    verification-active: false

@@ -1,0 +1,4 @@
+# Profil "local" (poste sans Docker) : pas de microservice Utilisateurs à interroger
+medibook:
+  utilisateurs:
+    verification-active: false

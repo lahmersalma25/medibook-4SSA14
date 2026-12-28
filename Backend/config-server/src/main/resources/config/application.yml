@@ -1,0 +1,9 @@
+# Configuration partagée par tous les microservices MediBook
+management:
+  endpoint:
+    health:
+      show-details: always
+eureka:
+  instance:
+    lease-renewal-interval-in-seconds: 30
+    lease-expiration-duration-in-seconds: 90
