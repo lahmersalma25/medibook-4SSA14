@@ -1,0 +1,1340 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "MediBook - API MÃ©decins et DisponibilitÃ©s",
+    "description": "Profils des praticiens, spÃ©cialitÃ©s et crÃ©neaux de consultation. Erreurs au format Problem Details (RFC 9457).",
+    "contact": {
+      "name": "Ã‰quipe MediBook - ESPRIT"
+    },
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "/",
+      "description": "Serveur courant (direct ou via l'API Gateway)"
+    }
+  ],
+  "security": [
+    {
+      "bearer-jwt": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "MÃ©decins",
+      "description": "Profils des praticiens et recherche"
+    },
+    {
+      "name": "SpÃ©cialitÃ©s",
+      "description": "RÃ©fÃ©rentiel des spÃ©cialitÃ©s mÃ©dicales"
+    },
+    {
+      "name": "DisponibilitÃ©s",
+      "description": "CrÃ©neaux de consultation des mÃ©decins"
+    }
+  ],
+  "paths": {
+    "/api/specialites/{id}": {
+      "get": {
+        "tags": [
+          "SpÃ©cialitÃ©s"
+        ],
+        "summary": "Consulter une spÃ©cialitÃ©",
+        "operationId": "obtenir",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "SpÃ©cialitÃ© trouvÃ©e",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpecialiteResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "SpÃ©cialitÃ© introuvable",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpecialiteResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "SpÃ©cialitÃ©s"
+        ],
+        "summary": "Modifier une spÃ©cialitÃ© (ADMIN)",
+        "operationId": "modifier",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpecialiteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpecialiteResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "SpÃ©cialitÃ©s"
+        ],
+        "summary": "Supprimer une spÃ©cialitÃ© non utilisÃ©e (ADMIN)",
+        "operationId": "supprimer",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "SupprimÃ©e"
+          },
+          "409": {
+            "description": "Des mÃ©decins y sont rattachÃ©s"
+          }
+        }
+      }
+    },
+    "/api/medecins/{id}": {
+      "get": {
+        "tags": [
+          "MÃ©decins"
+        ],
+        "summary": "Consulter le profil d'un mÃ©decin",
+        "operationId": "obtenir_1",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "MÃ©decin trouvÃ©",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MedecinResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "MÃ©decin introuvable",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MedecinResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "MÃ©decins"
+        ],
+        "summary": "Remplacer le profil (ADMIN ou mÃ©decin propriÃ©taire)",
+        "operationId": "modifier_1",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MedecinRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Pas propriÃ©taire du profil",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MedecinResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "MÃ©decins"
+        ],
+        "summary": "Supprimer un mÃ©decin (ADMIN)",
+        "operationId": "supprimer_1",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "SupprimÃ©"
+          },
+          "409": {
+            "description": "Le mÃ©decin a des rendez-vous Ã  venir"
+          }
+        }
+      }
+    },
+    "/api/disponibilites/{id}": {
+      "get": {
+        "tags": [
+          "DisponibilitÃ©s"
+        ],
+        "summary": "Consulter un crÃ©neau",
+        "operationId": "obtenir_2",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisponibiliteResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "DisponibilitÃ©s"
+        ],
+        "summary": "Modifier les horaires d'un crÃ©neau non rÃ©servÃ©",
+        "operationId": "modifier_2",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DisponibiliteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "409": {
+            "description": "CrÃ©neau rÃ©servÃ© ou chevauchement",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisponibiliteResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "DisponibilitÃ©s"
+        ],
+        "summary": "Supprimer un crÃ©neau non rÃ©servÃ©",
+        "operationId": "supprimer_2",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "SupprimÃ©"
+          },
+          "409": {
+            "description": "CrÃ©neau rÃ©servÃ©"
+          }
+        }
+      }
+    },
+    "/api/specialites": {
+      "get": {
+        "tags": [
+          "SpÃ©cialitÃ©s"
+        ],
+        "summary": "Lister les spÃ©cialitÃ©s",
+        "operationId": "lister",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SpecialiteResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "SpÃ©cialitÃ©s"
+        ],
+        "summary": "CrÃ©er une spÃ©cialitÃ© (ADMIN)",
+        "operationId": "creer",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpecialiteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "SpÃ©cialitÃ© crÃ©Ã©e",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpecialiteResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "LibellÃ© dÃ©jÃ  utilisÃ©",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpecialiteResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/medecins": {
+      "get": {
+        "tags": [
+          "MÃ©decins"
+        ],
+        "summary": "Rechercher des praticiens",
+        "description": "Filtres combinables en query string, pagination et tri : ?specialiteId=2&ville=Tunis&disponibleLe=2027-01-15&page=0&size=20&sort=nom,asc",
+        "operationId": "rechercher",
+        "parameters": [
+          {
+            "name": "nom",
+            "in": "query",
+            "description": "Nom ou prÃ©nom (contient)",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "specialiteId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "ville",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "disponibleLe",
+            "in": "query",
+            "description": "Ne garder que les mÃ©decins ayant un crÃ©neau LIBRE ce jour-lÃ ",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "inclureInactifs",
+            "in": "query",
+            "description": "ADMIN uniquement : inclure les mÃ©decins dÃ©sactivÃ©s",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Zero-based page index (0..N)",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 0,
+              "minimum": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "description": "The size of the page to be returned",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 20,
+              "minimum": 1
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "default": [
+                "nom,ASC",
+                "prenom,ASC"
+              ],
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedModelMedecinResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "MÃ©decins"
+        ],
+        "summary": "CrÃ©er un profil mÃ©decin (ADMIN)",
+        "description": "Si utilisateurId est fourni, le compte est vÃ©rifiÃ© auprÃ¨s du microservice Utilisateurs (OpenFeign).",
+        "operationId": "creer_1",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MedecinRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "MÃ©decin crÃ©Ã© (en-tÃªte Location)",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MedecinResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "DonnÃ©es invalides ou compte inexistant / sans rÃ´le MEDECIN",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MedecinResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Email ou compte dÃ©jÃ  utilisÃ©",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MedecinResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Utilisateurs indisponible",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MedecinResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/medecins/{medecinId}/disponibilites": {
+      "get": {
+        "tags": [
+          "DisponibilitÃ©s"
+        ],
+        "summary": "Consulter les disponibilitÃ©s d'un mÃ©decin",
+        "description": "Par dÃ©faut les 30 prochains jours. Filtres : date, ou du/au (92 jours max), statut.",
+        "operationId": "lister_1",
+        "parameters": [
+          {
+            "name": "medecinId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "du",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "au",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "statut",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "LIBRE",
+                "RESERVEE",
+                "BLOQUEE"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Liste des crÃ©neaux triÃ©s par date et heure",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DisponibiliteResponse"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "MÃ©decin introuvable",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DisponibiliteResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "DisponibilitÃ©s"
+        ],
+        "summary": "Ajouter un crÃ©neau (mÃ©decin propriÃ©taire ou ADMIN)",
+        "operationId": "creer_2",
+        "parameters": [
+          {
+            "name": "medecinId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DisponibiliteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "CrÃ©neau crÃ©Ã©",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisponibiliteResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Chevauchement avec un crÃ©neau existant",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisponibiliteResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/medecins/{medecinId}/disponibilites/lot": {
+      "post": {
+        "tags": [
+          "DisponibilitÃ©s"
+        ],
+        "summary": "GÃ©nÃ©rer un planning de crÃ©neaux sur une pÃ©riode (mÃ©decin propriÃ©taire ou ADMIN)",
+        "description": "DÃ©coupe une plage horaire quotidienne en crÃ©neaux ; les crÃ©neaux en chevauchement sont ignorÃ©s.",
+        "operationId": "creerLot",
+        "parameters": [
+          {
+            "name": "medecinId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreneauxLotRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "CrÃ©neaux crÃ©Ã©s",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DisponibiliteResponse"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Aucun crÃ©neau n'a pu Ãªtre crÃ©Ã©",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DisponibiliteResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/medecins/{id}/statut": {
+      "patch": {
+        "tags": [
+          "MÃ©decins"
+        ],
+        "summary": "Activer / dÃ©sactiver un mÃ©decin (ADMIN)",
+        "operationId": "changerStatut",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MedecinStatutRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MedecinResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/disponibilites/{id}/statut": {
+      "patch": {
+        "tags": [
+          "DisponibilitÃ©s"
+        ],
+        "summary": "Changer le statut d'un crÃ©neau",
+        "description": "RESERVEE/LIBRE (crÃ©neau rÃ©servÃ©) : service Rendez-vous ou ADMIN. BLOQUEE/LIBRE (crÃ©neau bloquÃ©) : mÃ©decin propriÃ©taire ou ADMIN.",
+        "operationId": "changerStatut_1",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangementStatutRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Statut modifiÃ©",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisponibiliteResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflit de rÃ©servation (crÃ©neau dÃ©jÃ  pris)",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisponibiliteResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/medecins/moi": {
+      "get": {
+        "tags": [
+          "MÃ©decins"
+        ],
+        "summary": "Profil du mÃ©decin connectÃ© (MEDECIN)",
+        "operationId": "profilConnecte",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MedecinResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/disponibilites/{id}/verification": {
+      "get": {
+        "tags": [
+          "DisponibilitÃ©s"
+        ],
+        "summary": "VÃ©rifier qu'un crÃ©neau est rÃ©servable (appel OpenFeign du service Rendez-vous)",
+        "operationId": "verifier",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationDisponibiliteResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "SpecialiteRequest": {
+        "type": "object",
+        "properties": {
+          "libelle": {
+            "type": "string",
+            "example": "Neurologie",
+            "maxLength": 100,
+            "minLength": 0
+          },
+          "description": {
+            "type": "string",
+            "example": "Maladies du systÃ¨me nerveux",
+            "maxLength": 500,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "libelle"
+        ]
+      },
+      "SpecialiteResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "libelle": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          }
+        }
+      },
+      "MedecinRequest": {
+        "type": "object",
+        "properties": {
+          "utilisateurId": {
+            "type": "string",
+            "description": "Identifiant du compte dans le microservice Utilisateurs (subject Keycloak)",
+            "example": "8f1c2a8e-5b8d-4c1e-9d0a-1b2c3d4e5f60",
+            "maxLength": 64,
+            "minLength": 0
+          },
+          "nom": {
+            "type": "string",
+            "example": "Ben Salah",
+            "maxLength": 80,
+            "minLength": 0
+          },
+          "prenom": {
+            "type": "string",
+            "example": "Amira",
+            "maxLength": 80,
+            "minLength": 0
+          },
+          "email": {
+            "type": "string",
+            "example": "amira.bensalah@medibook.tn",
+            "maxLength": 150,
+            "minLength": 0
+          },
+          "telephone": {
+            "type": "string",
+            "example": "+216 71 000 000",
+            "pattern": "^[+0-9 ()-]{6,30}$"
+          },
+          "specialiteId": {
+            "type": "integer",
+            "format": "int64",
+            "example": 2
+          },
+          "adresseCabinet": {
+            "type": "string",
+            "example": 12,
+            "maxLength": 255,
+            "minLength": 0
+          },
+          "ville": {
+            "type": "string",
+            "example": "Tunis",
+            "maxLength": 80,
+            "minLength": 0
+          },
+          "tarifConsultation": {
+            "type": "number",
+            "example": 60.0,
+            "minimum": 0.0
+          },
+          "dureeConsultationMinutes": {
+            "type": "integer",
+            "format": "int32",
+            "example": 30,
+            "maximum": 240,
+            "minimum": 5
+          },
+          "biographie": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "dureeConsultationMinutes",
+          "email",
+          "nom",
+          "prenom",
+          "specialiteId",
+          "ville"
+        ]
+      },
+      "MedecinResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "utilisateurId": {
+            "type": "string"
+          },
+          "nom": {
+            "type": "string"
+          },
+          "prenom": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "telephone": {
+            "type": "string"
+          },
+          "specialite": {
+            "$ref": "#/components/schemas/SpecialiteResponse"
+          },
+          "adresseCabinet": {
+            "type": "string"
+          },
+          "ville": {
+            "type": "string"
+          },
+          "tarifConsultation": {
+            "type": "number"
+          },
+          "dureeConsultationMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "biographie": {
+            "type": "string"
+          },
+          "actif": {
+            "type": "boolean"
+          },
+          "dateCreation": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "dateModification": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "DisponibiliteRequest": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "example": "2027-01-15"
+          },
+          "heureDebut": {
+            "type": "string",
+            "example": "09:00"
+          },
+          "heureFin": {
+            "type": "string",
+            "example": "09:30"
+          },
+          "motif": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "date",
+          "heureDebut",
+          "heureFin"
+        ]
+      },
+      "DisponibiliteResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "medecinId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "heureDebut": {
+            "type": "string"
+          },
+          "heureFin": {
+            "type": "string"
+          },
+          "statut": {
+            "type": "string",
+            "enum": [
+              "LIBRE",
+              "RESERVEE",
+              "BLOQUEE"
+            ]
+          },
+          "rendezVousId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "motif": {
+            "type": "string"
+          }
+        }
+      },
+      "CreneauxLotRequest": {
+        "type": "object",
+        "properties": {
+          "du": {
+            "type": "string",
+            "format": "date",
+            "example": "2027-01-11"
+          },
+          "au": {
+            "type": "string",
+            "format": "date",
+            "example": "2027-01-15"
+          },
+          "heureDebut": {
+            "type": "string",
+            "example": "09:00"
+          },
+          "heureFin": {
+            "type": "string",
+            "example": "12:00"
+          },
+          "dureeMinutes": {
+            "type": "integer",
+            "format": "int32",
+            "description": "DurÃ©e d'un crÃ©neau ; par dÃ©faut la durÃ©e de consultation du mÃ©decin",
+            "example": 30,
+            "maximum": 240,
+            "minimum": 5
+          },
+          "joursSemaine": {
+            "type": "array",
+            "description": "Jours concernÃ©s ; tous si vide",
+            "example": [
+              "MONDAY",
+              "WEDNESDAY"
+            ],
+            "items": {
+              "type": "string",
+              "enum": [
+                "MONDAY",
+                "TUESDAY",
+                "WEDNESDAY",
+                "THURSDAY",
+                "FRIDAY",
+                "SATURDAY",
+                "SUNDAY"
+              ]
+            },
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "au",
+          "du",
+          "heureDebut",
+          "heureFin"
+        ]
+      },
+      "MedecinStatutRequest": {
+        "type": "object",
+        "properties": {
+          "actif": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "actif"
+        ]
+      },
+      "ChangementStatutRequest": {
+        "type": "object",
+        "properties": {
+          "statut": {
+            "type": "string",
+            "enum": [
+              "LIBRE",
+              "RESERVEE",
+              "BLOQUEE"
+            ]
+          },
+          "rendezVousId": {
+            "type": "integer",
+            "format": "int64",
+            "example": 42
+          },
+          "motif": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "statut"
+        ]
+      },
+      "PageMetadata": {
+        "type": "object",
+        "properties": {
+          "size": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "number": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalElements": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "PagedModelMedecinResponse": {
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MedecinResponse"
+            }
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageMetadata"
+          }
+        }
+      },
+      "VerificationDisponibiliteResponse": {
+        "type": "object",
+        "properties": {
+          "disponibiliteId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "medecinId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "medecinActif": {
+            "type": "boolean"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "heureDebut": {
+            "type": "string"
+          },
+          "heureFin": {
+            "type": "string"
+          },
+          "statut": {
+            "type": "string",
+            "enum": [
+              "LIBRE",
+              "RESERVEE",
+              "BLOQUEE"
+            ]
+          },
+          "reservable": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "bearer-jwt": {
+        "type": "http",
+        "description": "Access token Keycloak (realm medibook)",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    }
+  }
+}

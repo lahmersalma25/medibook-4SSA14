@@ -1,0 +1,41 @@
+package tn.esprit.medibook.gateway;
+
+import org.springframework.cloud.gateway.route.RouteLocator;
+import org.springframework.cloud.gateway.route.builder.RouteLocatorBuilder;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
+
+/**
+ * Routage dynamique : l'URI lb://nom-logique est résolue via Eureka et répartie (Round Robin)
+ * par Spring Cloud LoadBalancer. Route = Predicate(s) + Filter(s) + URI.
+ */
+@Configuration
+public class RoutesConfig {
+
+    @Bean
+    RouteLocator medibookRoutes(RouteLocatorBuilder builder, ProfilRateLimiter rateLimiter, ProfilKeyResolver keyResolver) {
+        return builder.routes()
+                // ---- microservice Médecins et Disponibilités
+                .route("medecins-service", r -> r
+                        .path("/api/medecins/**", "/api/specialites/**", "/api/disponibilites/**")
+                        .filters(f -> f
+                                // 1) limitation de débit par profil (429 si dépassée), 2) circuit breaker, 3) retry des GET
+                                .requestRateLimiter(rl -> rl.setRateLimiter(rateLimiter).setKeyResolver(keyResolver))
+                                .circuitBreaker(cb -> cb.setName("medecinsCB").setFallbackUri("forward:/fallback/medecins-service"))
+                                .retry(retry -> retry.setRetries(2).setMethods(HttpMethod.GET)))
+                        .uri("lb://medecins-service"))
+                // ---- documentation OpenAPI agrégée
+                .route("medecins-service-docs", r -> r
+                        .path("/medecins-service/v3/api-docs")
+                        .filters(f -> f.rewritePath("/medecins-service/(?<chemin>.*)", "/${chemin}"))
+                        .uri("lb://medecins-service"))
+                // ---- microservices des autres membres de l'équipe (routes prêtes pour l'intégration)
+                .route("utilisateurs-service", r -> r.path("/api/utilisateurs/**").uri("lb://utilisateurs-service"))
+                .route("rendezvous-service", r -> r.path("/api/rendezvous/**").uri("lb://rendezvous-service"))
+                .route("dossiers-patients-service", r -> r.path("/api/dossiers/**").uri("lb://dossiers-patients-service"))
+                .route("notifications-service", r -> r.path("/api/notifications/**").uri("lb://notifications-service"))
+                .route("analytique-service", r -> r.path("/api/analytique/**").uri("lb://analytique-service"))
+                .build();
+    }
+}

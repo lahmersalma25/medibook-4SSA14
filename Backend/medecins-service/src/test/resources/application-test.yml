@@ -1,0 +1,39 @@
+spring:
+  cloud:
+    config:
+      enabled: false
+    discovery:
+      client:
+        simple:
+          instances:
+            utilisateurs-service:
+              - uri: http://localhost:${wiremock.server.port:65000}
+  rabbitmq:
+    listener:
+      simple:
+        auto-startup: false
+        retry:
+          initial-interval: 100ms
+eureka:
+  client:
+    enabled: false
+management:
+  health:
+    rabbit:
+      enabled: false
+  tracing:
+    enabled: false
+medibook:
+  demo:
+    enabled: false
+  utilisateurs:
+    verification-active: false
+resilience4j:
+  retry:
+    instances:
+      utilisateurs:
+        wait-duration: 50ms
+logging:
+  level:
+    org.apache.qpid: WARN
+    Broker: WARN

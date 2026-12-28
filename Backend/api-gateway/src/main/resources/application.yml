@@ -1,0 +1,104 @@
+server:
+  port: ${SERVER_PORT:8085}
+
+spring:
+  application:
+    name: api-gateway
+  reactor:
+    context-propagation: auto   # traceId/spanId disponibles dans les logs des opérateurs réactifs
+  config:
+    import: optional:configserver:${CONFIG_SERVER_URL:http://localhost:8888}
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8099/realms/medibook}
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8099/realms/medibook/protocol/openid-connect/certs}
+  cloud:
+    gateway:
+      server:
+        webflux:
+          httpclient:
+            connect-timeout: 2000
+            response-timeout: 10s     # timeout explicite, jamais infini
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
+    register-with-eureka: true
+    fetch-registry: true
+  instance:
+    prefer-ip-address: true
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      medecinsCB:
+        sliding-window-size: 10
+        minimum-number-of-calls: 5
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 15s
+  timelimiter:
+    instances:
+      medecinsCB:
+        timeout-duration: 8s
+
+# Portail Swagger unifié : documentation de chaque microservice via la Gateway
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    path: /swagger-ui.html
+    urls:
+      - name: medecins-service
+        url: /medecins-service/v3/api-docs
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,gateway,metrics
+  endpoint:
+    health:
+      show-details: always
+    gateway:
+      access: read-only
+  tracing:
+    sampling:
+      probability: ${TRACING_SAMPLING:1.0}
+  zipkin:
+    tracing:
+      endpoint: ${ZIPKIN_URL:http://localhost:9411/api/v2/spans}
+
+medibook:
+  cors:
+    origines: http://localhost:4200
+  loadbalancer:
+    random: ${LB_RANDOM:false}   # false = Round Robin (défaut)
+  # Rate limiting différencié selon le profil client (seau à jetons, compteurs par utilisateur)
+  rate-limit:
+    enabled: ${RATE_LIMIT_ENABLED:true}
+    defaut:              # ANONYME et comptes sans rôle MediBook
+      capacite: 10
+      recharge-par-seconde: 2
+    profils:
+      PATIENT:
+        capacite: 30
+        recharge-par-seconde: 10
+      MEDECIN:
+        capacite: 30
+        recharge-par-seconde: 10
+      ADMIN:
+        capacite: 60
+        recharge-par-seconde: 20
+      SERVICE:           # appels inter-microservices (Rendez-vous)
+        capacite: 200
+        recharge-par-seconde: 100
+
+logging:
+  level:
+    tn.esprit.medibook.gateway: INFO
+    # Pour observer l'instance choisie par le load balancer (atelier API Gateway) :
+    # org.springframework.cloud.gateway: DEBUG
+    # reactor.netty.http.client: DEBUG
