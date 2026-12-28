@@ -1,0 +1,27 @@
+# Profil "local" : démarrage sur un poste sans Docker (H2 en mode PostgreSQL, pas de broker).
+# Lancement : mvn spring-boot:run -Dspring-boot.run.profiles=local
+spring:
+  datasource:
+    url: jdbc:h2:mem:medecins_db;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+  h2:
+    console:
+      enabled: false
+  rabbitmq:
+    listener:
+      simple:
+        auto-startup: false   # pas de RabbitMQ en local : les événements sortants sont journalisés
+
+management:
+  health:
+    rabbit:
+      enabled: false
+  tracing:
+    enabled: false   # pas de Zipkin sur le poste : on garde l'identifiant de corrélation dans les logs
+
+medibook:
+  utilisateurs:
+    verification-active: ${UTILISATEURS_VERIFICATION:false}
+  demo:
+    enabled: true
