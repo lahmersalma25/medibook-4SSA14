@@ -1,48 +1,23 @@
 package tn.esprit.medibook.utilisateurs;
 
-import java.util.Comparator;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicLong;
-import org.springframework.stereotype.Repository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 
-/** Stockage en mémoire, le temps de définir l'API. Remplacé par PostgreSQL au chapitre 3. */
-@Repository
-public class UtilisateurRepository {
+public interface UtilisateurRepository extends JpaRepository<Utilisateur, Long> {
 
-    private final Map<Long, Utilisateur> comptes = new ConcurrentHashMap<>();
-    private final AtomicLong sequence = new AtomicLong(1000);
+    /** Prochain numéro de la séquence PostgreSQL. */
+    @Query(value = "select nextval('utilisateurs_id_seq')", nativeQuery = true)
+    Long prochainId();
 
-    public Long prochainId() {
-        return sequence.getAndIncrement();
-    }
+    boolean existsByEmailIgnoreCase(String email);
 
-    public boolean existsByEmailIgnoreCase(String email) {
-        return comptes.values().stream().anyMatch(u -> u.getEmail().equalsIgnoreCase(email));
-    }
-
-    public Optional<Utilisateur> findById(Long id) {
-        return Optional.ofNullable(comptes.get(id));
-    }
-
-    public List<Utilisateur> rechercher(Role role, Boolean actif, String recherche) {
-        return comptes.values().stream()
-                .filter(u -> role == null || u.getRole() == role)
-                .filter(u -> actif == null || u.isActif() == actif)
-                .filter(u -> (u.getNom() + " " + u.getPrenom() + " " + u.getEmail()).toLowerCase()
-                        .contains(recherche.toLowerCase()))
-                .sorted(Comparator.comparing(Utilisateur::getNom))
-                .toList();
-    }
-
-    public Utilisateur saveAndFlush(Utilisateur u) {
-        comptes.put(u.getId(), u);
-        return u;
-    }
-
-    public void delete(Utilisateur u) {
-        comptes.remove(u.getId());
-    }
+    @Query("""
+            select u from Utilisateur u
+            where (:role is null or u.role = :role)
+              and (:actif is null or u.actif = :actif)
+              and lower(concat(u.nom, ' ', u.prenom, ' ', u.email)) like lower(concat('%', :recherche, '%'))
+            """)
+    Page<Utilisateur> rechercher(Role role, Boolean actif, String recherche, Pageable page);
 }

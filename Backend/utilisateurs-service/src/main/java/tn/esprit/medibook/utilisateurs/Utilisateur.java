@@ -1,19 +1,35 @@
 package tn.esprit.medibook.utilisateurs;
 
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import java.time.Instant;
 
 /** Profil métier. Les mots de passe ne sont pas gérés ici. */
+@Entity
+@Table(name = "utilisateurs")
 public class Utilisateur {
 
     /** Identifiant MediBook, partagé avec les autres services. */
-    private final Long id;
+    @Id
+    private Long id;
     private String nom;
     private String prenom;
     private String email;
     private String telephone;
+    @Enumerated(EnumType.STRING)
     private Role role;
     private boolean actif = true;
-    private final Instant dateCreation = Instant.now();
+    @Column(updatable = false)
+    private Instant dateCreation = Instant.now();
+    @Version
+    private Long version;
+
+    protected Utilisateur() {}
 
     public Utilisateur(Long id, String nom, String prenom, String email, String telephone, Role role) {
         this.id = id;

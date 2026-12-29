@@ -3,6 +3,7 @@ package tn.esprit.medibook.utilisateurs;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -27,6 +28,11 @@ public class GestionErreurs extends ResponseEntityExceptionHandler {
         p.setProperty("erreurs", e.getFieldErrors().stream().collect(Collectors.toMap(
                 f -> f.getField(), f -> String.valueOf(f.getDefaultMessage()), (a, b) -> a + " ; " + b)));
         return handleExceptionInternal(e, p, entetes, statut, requete);
+    }
+
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    ProblemDetail modificationConcurrente(OptimisticLockingFailureException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "Modifié entre-temps, veuillez réessayer");
     }
 
     @ExceptionHandler(Exception.class)

@@ -8,6 +8,15 @@ spring:
   application:
     name: utilisateurs-service
 
+  # Base dédiée PostgreSQL (Database-per-Service)
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5434/utilisateurs_db}
+    username: ${SPRING_DATASOURCE_USERNAME:medibook}
+    password: ${SPRING_DATASOURCE_PASSWORD:medibook}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate          # le schéma est géré par Flyway
   mvc:
     problemdetails:
       enabled: true

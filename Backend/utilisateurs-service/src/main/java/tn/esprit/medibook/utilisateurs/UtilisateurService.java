@@ -1,6 +1,8 @@
 package tn.esprit.medibook.utilisateurs;
 
-import java.util.List;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
@@ -21,11 +23,15 @@ public class UtilisateurService {
         }
         Utilisateur u = new Utilisateur(repository.prochainId(), c.nom(), c.prenom(), c.email().toLowerCase(),
                 c.telephone(), c.role());
-        return repository.saveAndFlush(u);
+        try {
+            return repository.saveAndFlush(u);
+        } catch (DataIntegrityViolationException e) {
+            throw emailDejaUtilise(); // deux créations simultanées : l'index unique tranche
+        }
     }
 
-    public List<Utilisateur> rechercher(Role role, Boolean actif, String recherche) {
-        return repository.rechercher(role, actif, recherche);
+    public Page<Utilisateur> rechercher(Role role, Boolean actif, String recherche, Pageable page) {
+        return repository.rechercher(role, actif, recherche, page);
     }
 
     public Utilisateur trouver(Long id) {
