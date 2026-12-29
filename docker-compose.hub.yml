@@ -184,8 +184,56 @@ services:
       retries: 30
     restart: unless-stopped
 
+  # ------------------------------------------------------------------ microservice Gestion des Utilisateurs
+  postgres-utilisateurs:
+    image: postgres:16-alpine
+    container_name: medibook-postgres-utilisateurs
+    environment:
+      POSTGRES_DB: utilisateurs_db
+      POSTGRES_USER: medibook
+      POSTGRES_PASSWORD: medibook
+    ports:
+      - "127.0.0.1:5434:5432"
+    volumes:
+      - utilisateurs_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U medibook -d utilisateurs_db"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  utilisateurs-service:
+    image: ${DOCKERHUB_USER:-medibook}/utilisateurs-service:1.0.0
+    # aucun port publié : les comptes ne sont accessibles que par la Gateway
+    environment:
+      CONFIG_SERVER_URL: http://config-server:8888
+      EUREKA_URL: http://eureka-server:8761/eureka
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-utilisateurs:5432/utilisateurs_db
+      SPRING_DATASOURCE_USERNAME: medibook
+      SPRING_DATASOURCE_PASSWORD: medibook
+      RABBITMQ_HOST: rabbitmq
+      KEYCLOAK_URL: http://keycloak:8099
+      KEYCLOAK_ISSUER_URI: http://localhost:8099/realms/medibook
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8099/realms/medibook/protocol/openid-connect/certs
+    depends_on:
+      postgres-utilisateurs:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      config-server:
+        condition: service_healthy
+      keycloak:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:8086/actuator/health/readiness"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+
   # Autres microservices de l'équipe : à ajouter ici sur le même modèle
-  # (utilisateurs-service, rendezvous-service, notifications-service, analytique-service),
+  # (rendezvous-service, notifications-service, analytique-service),
   # chacun avec SA propre base de données.
 
   # ------------------------------------------------------------------ point d'entrée unique
@@ -212,3 +260,4 @@ services:
 volumes:
   medecins_data:
   dossiers_data:
+  utilisateurs_data:
