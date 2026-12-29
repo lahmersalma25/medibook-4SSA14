@@ -1,0 +1,7 @@
+# Configuration centralisée de utilisateurs-service (prioritaire sur son application.yml)
+medibook:
+  keycloak:
+    realm: medibook
+info:
+  configuration:
+    source: config-server
