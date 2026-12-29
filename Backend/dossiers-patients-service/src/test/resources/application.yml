@@ -1,0 +1,33 @@
+# Tests isolés : H2 en mémoire, sans Config Server ni Eureka
+spring:
+  application:
+    name: dossiers-patients-service
+  cloud:
+    config:
+      enabled: false
+  datasource:
+    url: jdbc:h2:mem:dossiers_test;MODE=MySQL;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: create-drop
+
+eureka:
+  client:
+    enabled: false
+
+# Pas de broker pendant les tests automatisés : les listeners ne démarrent pas
+spring.rabbitmq.listener.simple.auto-startup: false
+
+# aucun Keycloak pendant les tests, les jetons sont simulés (jwt() / @WithMockUser)
+spring.security.oauth2.resourceserver.jwt:
+  issuer-uri: http://localhost:8099/realms/medibook
+  jwk-set-uri: http://localhost:8099/realms/medibook/protocol/openid-connect/certs
+medibook.security.claim-utilisateur-id: utilisateur_id
+# Mêmes endpoints Actuator qu'en réel (config-server) ; l'indicateur RabbitMQ est coupé car aucun broker en test
+management:
+  endpoints.web.exposure.include: health,info,metrics
+  health.rabbit.enabled: false
