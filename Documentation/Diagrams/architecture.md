@@ -20,13 +20,19 @@ flowchart LR
         MED --- DBM[("PostgreSQL<br/>medecins_db")]
         USR --- DBU[("base Utilisateurs")]
         RDV --- DBR[("base Rendez-vous")]
-        DOS --- DBD[("base Dossiers")]
+        DOS --- DBD[("MySQL<br/>medibook_dossiers_patients")]
         NOT --- DBN[("base Notifications")]
 
         RDV -.->|OpenFeign : vérifier / réserver un créneau| MED
+        DOS -.->|OpenFeign : vérifier le médecin| MED
+        DOS -.->|OpenFeign : vérifier le patient| USR
+        DOS -.->|OpenFeign : vérifier le rendez-vous| RDV
         MED -.->|OpenFeign : vérifier le compte médecin| USR
         RDV ==>|rendezvous.cree / rendezvous.annule| MQ
+        RDV ==>|rendezvous.termine| MQ
         MQ ==> MED
+        MQ ==> DOS
+        DOS ==>|consultation.ajoutee| MQ
         MED ==>|medecin.* / disponibilite.*| MQ
         MQ ==> NOT
         MQ ==> RDV

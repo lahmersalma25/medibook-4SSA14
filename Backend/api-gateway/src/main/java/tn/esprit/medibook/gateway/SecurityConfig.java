@@ -50,6 +50,11 @@ public class SecurityConfig {
                         .pathMatchers(HttpMethod.DELETE, "/api/specialites/**", "/api/medecins/*").hasRole("ADMIN")
                         .pathMatchers(HttpMethod.POST, "/api/medecins").hasRole("ADMIN")
                         .pathMatchers("/api/medecins/**", "/api/disponibilites/**").hasAnyRole("MEDECIN", "ADMIN", "SERVICE")
+                        // ---- dossiers patients : ni ADMIN (superviseur) ni SERVICE n'accèdent aux données médicales ;
+                        //      le service vérifie ensuite que le patient ne lit que son propre dossier
+                        .pathMatchers(HttpMethod.GET, "/api/dossiers-patients/**", "/api/consultations/**")
+                            .hasAnyRole("PATIENT", "MEDECIN")
+                        .pathMatchers("/api/dossiers-patients/**", "/api/consultations/**").hasRole("MEDECIN")
                         .anyExchange().authenticated())
                 .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtConverter())))
                 .build();

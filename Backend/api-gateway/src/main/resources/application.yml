@@ -39,10 +39,17 @@ resilience4j:
         minimum-number-of-calls: 5
         failure-rate-threshold: 50
         wait-duration-in-open-state: 15s
+      dossiersCB:
+        sliding-window-size: 10
+        minimum-number-of-calls: 5
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 15s
   timelimiter:
     instances:
       medecinsCB:
         timeout-duration: 8s
+      dossiersCB:
+        timeout-duration: 9s      # laisse le temps aux vérifications OpenFeign (3 s max par appel)
 
 # Portail Swagger unifié : documentation de chaque microservice via la Gateway
 springdoc:
@@ -53,6 +60,8 @@ springdoc:
     urls:
       - name: medecins-service
         url: /medecins-service/v3/api-docs
+      - name: dossiers-patients-service
+        url: /dossiers-patients-service/v3/api-docs
 
 management:
   endpoints:
