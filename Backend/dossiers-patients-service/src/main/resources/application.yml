@@ -1,0 +1,14 @@
+# Configuration locale minimale : le reste est servi par config-server
+# (Backend/config-server/src/main/resources/config/dossiers-patients-service.yml)
+spring:
+  application:
+    name: dossiers-patients-service
+  config:
+    import: configserver:${CONFIG_SERVER_URL:http://localhost:8888}
+  cloud:
+    config:
+      # Le service refuse de démarrer si la configuration centralisée est inaccessible
+      fail-fast: true
+  datasource:
+    # Secret fourni uniquement par variable d'environnement (jamais dans Git)
+    password: ${DB_PASSWORD:}
