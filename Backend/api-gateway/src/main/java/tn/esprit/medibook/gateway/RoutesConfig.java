@@ -42,8 +42,19 @@ public class RoutesConfig {
                         .path("/dossiers-patients-service/v3/api-docs")
                         .filters(f -> f.rewritePath("/dossiers-patients-service/(?<chemin>.*)", "/${chemin}"))
                         .uri("lb://dossiers-patients-service"))
+                // ---- microservice Gestion des Utilisateurs
+                .route("utilisateurs-service", r -> r
+                        .path("/api/utilisateurs/**")
+                        .filters(f -> f
+                                .requestRateLimiter(rl -> rl.setRateLimiter(rateLimiter).setKeyResolver(keyResolver))
+                                .circuitBreaker(cb -> cb.setName("utilisateursCB").setFallbackUri("forward:/fallback/utilisateurs-service"))
+                                .retry(retry -> retry.setRetries(2).setMethods(HttpMethod.GET)))
+                        .uri("lb://utilisateurs-service"))
+                .route("utilisateurs-service-docs", r -> r
+                        .path("/utilisateurs-service/v3/api-docs")
+                        .filters(f -> f.rewritePath("/utilisateurs-service/(?<chemin>.*)", "/${chemin}"))
+                        .uri("lb://utilisateurs-service"))
                 // ---- microservices des autres membres de l'équipe (routes prêtes pour l'intégration)
-                .route("utilisateurs-service", r -> r.path("/api/utilisateurs/**").uri("lb://utilisateurs-service"))
                 .route("rendezvous-service", r -> r.path("/api/rendezvous/**").uri("lb://rendezvous-service"))
                 .route("notifications-service", r -> r.path("/api/notifications/**").uri("lb://notifications-service"))
                 .route("analytique-service", r -> r.path("/api/analytique/**").uri("lb://analytique-service"))
