@@ -1,0 +1,121 @@
+package com.medibook.dossierspatients.controllers;
+
+import com.medibook.dossierspatients.dto.ConsultationRequestDto;
+import com.medibook.dossierspatients.dto.ConsultationResponseDto;
+import com.medibook.dossierspatients.dto.DossierPatientPatchDto;
+import com.medibook.dossierspatients.dto.DossierPatientRequestDto;
+import com.medibook.dossierspatients.dto.DossierPatientResponseDto;
+import com.medibook.dossierspatients.services.ConsultationService;
+import com.medibook.dossierspatients.services.DossierPatientService;
+import com.medibook.dossierspatients.services.SuiviRendezVousService;
+import com.medibook.dossierspatients.dto.SuiviRendezVousResponseDto;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+
+import java.net.URI;
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/dossiers-patients")
+@RequiredArgsConstructor
+@Tag(name = "Dossiers patients", description = "Gestion des dossiers médicaux (pas de suppression définitive)")
+public class DossierPatientController {
+
+    private final DossierPatientService dossierPatientService;
+    private final ConsultationService consultationService;
+    private final SuiviRendezVousService suiviRendezVousService;
+
+    @PostMapping
+    @Operation(summary = "Créer un dossier médical pour un patient")
+    @ApiResponse(responseCode = "201", description = "Dossier créé")
+    @ApiResponse(responseCode = "400", description = "Données invalides")
+    @ApiResponse(responseCode = "409", description = "Un dossier existe déjà pour ce patient")
+    @PreAuthorize("hasRole('MEDECIN')")
+    public ResponseEntity<DossierPatientResponseDto> create(@Valid @RequestBody DossierPatientRequestDto request) {
+        DossierPatientResponseDto created = dossierPatientService.createDossier(request);
+        URI location = ServletUriComponentsBuilder.fromCurrentRequest()
+                .path("/{id}").buildAndExpand(created.getId()).toUri();
+        return ResponseEntity.created(location).body(created);
+    }
+
+    @GetMapping
+    @Operation(summary = "Lister les dossiers (réservé au rôle MEDECIN)")
+    @PreAuthorize("hasRole('MEDECIN')")
+    public List<DossierPatientResponseDto> getAll() {
+        return dossierPatientService.getAllDossiers();
+    }
+
+    @GetMapping("/{id}")
+    @Operation(summary = "Consulter un dossier par son identifiant")
+    @ApiResponse(responseCode = "404", description = "Dossier introuvable")
+    @PreAuthorize("hasRole('MEDECIN') or @accesDossier.peutLireDossier(authentication, #id)")
+    public DossierPatientResponseDto getById(@PathVariable Long id) {
+        return dossierPatientService.getDossierById(id);
+    }
+
+    @GetMapping("/patient/{patientId}")
+    @Operation(summary = "Rechercher le dossier d'un patient")
+    @ApiResponse(responseCode = "404", description = "Aucun dossier pour ce patient")
+    @PreAuthorize("hasRole('MEDECIN') or @accesDossier.estLePatient(authentication, #patientId)")
+    public DossierPatientResponseDto getByPatientId(@PathVariable Long patientId) {
+        return dossierPatientService.getDossierByPatientId(patientId);
+    }
+
+    @PutMapping("/{id}")
+    @Operation(summary = "Modifier un dossier (patientId non modifiable)")
+    @PreAuthorize("hasRole('MEDECIN')")
+    public DossierPatientResponseDto update(@PathVariable Long id,
+                                            @Valid @RequestBody DossierPatientRequestDto request) {
+        return dossierPatientService.updateDossier(id, request);
+    }
+
+    @PatchMapping("/{id}")
+    @Operation(summary = "Modifier partiellement un dossier (groupe sanguin, allergies, antécédents)")
+    @PreAuthorize("hasRole('MEDECIN')")
+    public DossierPatientResponseDto patch(@PathVariable Long id,
+                                           @Valid @RequestBody DossierPatientPatchDto request) {
+        return dossierPatientService.patchDossier(id, request);
+    }
+
+    @PostMapping("/{id}/consultations")
+    @Operation(summary = "Ajouter une consultation au dossier")
+    @ApiResponse(responseCode = "201", description = "Consultation ajoutée")
+    @ApiResponse(responseCode = "404", description = "Dossier introuvable")
+    @ApiResponse(responseCode = "409", description = "Consultation déjà enregistrée pour ce rendez-vous")
+    @PreAuthorize("hasRole('MEDECIN')")
+    public ResponseEntity<ConsultationResponseDto> addConsultation(@PathVariable Long id,
+                                                                   @Valid @RequestBody ConsultationRequestDto request) {
+        ConsultationResponseDto created = consultationService.addConsultation(id, request);
+        URI location = ServletUriComponentsBuilder.fromCurrentContextPath()
+                .path("/api/consultations/{id}").buildAndExpand(created.getId()).toUri();
+        return ResponseEntity.created(location).body(created);
+    }
+
+    @GetMapping("/{id}/consultations")
+    @Operation(summary = "Historique des consultations du dossier (plus récente en premier)")
+    @PreAuthorize("hasRole('MEDECIN') or @accesDossier.peutLireDossier(authentication, #id)")
+    public List<ConsultationResponseDto> getConsultations(@PathVariable Long id) {
+        return consultationService.getConsultationsByDossierId(id);
+    }
+
+    @GetMapping("/{id}/suivis-rendez-vous")
+    @Operation(summary = "Rendez-vous terminés reçus via RabbitMQ (A_DOCUMENTER / DOCUMENTE)")
+    @PreAuthorize("hasRole('MEDECIN')")
+    public List<SuiviRendezVousResponseDto> getSuivisRendezVous(@PathVariable Long id) {
+        return suiviRendezVousService.getSuivisByDossier(id);
+    }
+}
