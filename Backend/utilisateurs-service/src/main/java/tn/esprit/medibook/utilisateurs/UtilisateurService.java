@@ -12,9 +12,11 @@ import org.springframework.web.server.ResponseStatusException;
 public class UtilisateurService {
 
     private final UtilisateurRepository repository;
+    private final EvenementPublisher evenements;
 
-    public UtilisateurService(UtilisateurRepository repository) {
+    public UtilisateurService(UtilisateurRepository repository, EvenementPublisher evenements) {
         this.repository = repository;
+        this.evenements = evenements;
     }
 
     public Utilisateur creer(Dto.Creation c) {
@@ -48,7 +50,11 @@ public class UtilisateurService {
     public Utilisateur changerStatut(Long id, boolean actif) {
         Utilisateur u = trouver(id);
         u.setActif(actif);
-        return repository.saveAndFlush(u);
+        u = repository.saveAndFlush(u);
+        if (!actif) {
+            evenements.compteFerme(u);
+        }
+        return u;
     }
 
     public Utilisateur changerRole(Long id, Role role) {
@@ -58,7 +64,9 @@ public class UtilisateurService {
     }
 
     public void supprimer(Long id) {
-        repository.delete(trouver(id));
+        Utilisateur u = trouver(id);
+        repository.delete(u);
+        evenements.compteFerme(u);
     }
 
     private static ResponseStatusException emailDejaUtilise() {

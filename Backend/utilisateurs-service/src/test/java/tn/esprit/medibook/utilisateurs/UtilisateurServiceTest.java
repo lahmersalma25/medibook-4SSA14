@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.util.Optional;
@@ -13,7 +14,8 @@ import org.springframework.dao.DataIntegrityViolationException;
 class UtilisateurServiceTest {
 
     private final UtilisateurRepository repository = mock();
-    private final UtilisateurService service = new UtilisateurService(repository);
+    private final EvenementPublisher evenements = mock();
+    private final UtilisateurService service = new UtilisateurService(repository, evenements);
     private final Dto.Creation creation = new Dto.Creation("Ben Ali", "Mouna", "Mouna@Test.tn", null, Role.PATIENT);
 
     @Test
@@ -40,11 +42,12 @@ class UtilisateurServiceTest {
     }
 
     @Test
-    void desactiverUnCompteLeRendInactif() {
+    void desactiverUnComptePublieLEvenement() {
         Utilisateur u = new Utilisateur(1000L, "N", "P", "e@t.tn", null, Role.PATIENT);
         when(repository.findById(1000L)).thenReturn(Optional.of(u));
         when(repository.saveAndFlush(u)).thenReturn(u);
 
         assertThat(service.changerStatut(1000L, false).isActif()).isFalse();
+        verify(evenements).compteFerme(u);
     }
 }
