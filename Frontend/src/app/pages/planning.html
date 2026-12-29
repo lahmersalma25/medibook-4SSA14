@@ -1,0 +1,159 @@
+@if (erreur(); as e) { <p class="alerte" role="alert">{{ e }}</p> }
+@if (medecin(); as m) {
+  <div class="entete">
+    <div>
+      <h1>Dr {{ m.prenom }} {{ m.nom }}</h1>
+      <p class="sous-titre">{{ m.specialite.libelle }}, {{ m.ville }}@if (!m.actif) { <strong> (désactivé)</strong> }</p>
+    </div>
+    @if (gestion()) {
+      <div class="actions">
+        <a class="bouton secondaire" [routerLink]="['/medecins', m.id, 'modifier']">Modifier le profil</a>
+        @if (auth.admin()) {
+          <button type="button" class="secondaire" (click)="changerActivation()">{{ m.actif ? 'Désactiver' : 'Réactiver' }}</button>
+          <button type="button" class="danger" (click)="ouvrir('suppression')">Supprimer</button>
+        }
+      </div>
+    }
+  </div>
+  <dl class="fiche">
+    @if (m.tarifConsultation !== null) { <div><dt>Tarif</dt><dd>{{ m.tarifConsultation | number: '1.0-2' }} DT</dd></div> }
+    <div><dt>Durée</dt><dd>{{ m.dureeConsultationMinutes }} min</dd></div>
+    @if (m.adresseCabinet) { <div><dt>Cabinet</dt><dd>{{ m.adresseCabinet }}</dd></div> }
+    @if (m.telephone) { <div><dt>Téléphone</dt><dd><a href="tel:{{ m.telephone }}">{{ m.telephone }}</a></dd></div> }
+    <div><dt>E-mail</dt><dd><a href="mailto:{{ m.email }}">{{ m.email }}</a></dd></div>
+  </dl>
+  @if (m.biographie) { <p class="biographie">{{ m.biographie }}</p> }
+
+  <section aria-labelledby="titre-semaine">
+    <div class="entete semaine-entete">
+      <div>
+        <h2 id="titre-semaine">Semaine du {{ semaine()[0].jour | date: 'd MMMM y' }}</h2>
+        <p class="sous-titre" role="status">
+          @if (creneaux()) { {{ libres() }} {{ libres() > 1 ? 'créneaux libres' : 'créneau libre' }} } @else if (!erreur()) { Chargement… }
+        </p>
+      </div>
+      <div class="actions">
+        <button type="button" class="secondaire" (click)="changerSemaine(-1)">Semaine précédente</button>
+        <button type="button" class="secondaire" (click)="changerSemaine(0)">Aujourd'hui</button>
+        <button type="button" class="secondaire" (click)="changerSemaine(1)">Semaine suivante</button>
+      </div>
+    </div>
+    @if (gestion() && m.actif) {
+      <div class="actions gestion">
+        <button type="button" (click)="ouvrirLot()">Générer un planning</button>
+        <button type="button" class="secondaire" (click)="ouvrirAjout()">Ajouter un créneau</button>
+        <span>Choisissez un créneau pour le modifier, le bloquer ou le supprimer.</span>
+      </div>
+    }
+    @if (info(); as i) { <p class="succes" role="status">{{ i }}</p> }
+    @if (erreurAction() && !fenetre()) { <p class="alerte" role="alert">{{ erreurAction() }}</p> }
+
+    <div class="semaine">
+      @for (j of semaine(); track j.date) {
+        <div class="jour" [class.present]="j.date === aujourdhui" [class.sans]="creneaux() && !j.creneaux.length">
+          <h3>{{ j.jour | date: 'EEEE' }} <span>{{ j.jour | date: 'd MMM' }}</span></h3>
+          <ul>
+            @for (c of j.creneaux; track c.id) {
+              <li>
+                @if (gestion()) {
+                  <button type="button" class="creneau" [class]="c.statut.toLowerCase()" (click)="ouvrirCreneau(c)">
+                    <time>{{ heure(c.heureDebut) }}</time> <span>{{ libelles[c.statut] }}</span>
+                  </button>
+                } @else {
+                  <div class="creneau" [class]="c.statut.toLowerCase()">
+                    <time>{{ heure(c.heureDebut) }}</time> <span>{{ libelles[c.statut] }}</span>
+                  </div>
+                }
+              </li>
+            } @empty { @if (creneaux()) { <li class="aucun">Aucun créneau</li> } }
+          </ul>
+        </div>
+      }
+    </div>
+    @if (auth.role() === 'PATIENT') {
+      <p class="note">Cette page montre les disponibilités. La réservation se fait dans le module Rendez-vous de MediBook.</p>
+    }
+  </section>
+
+  @switch (fenetre()) {
+    @case ('creneau') {
+      @let c = choisi()!;
+      <app-modale [titre]="'Créneau de ' + heure(c.heureDebut) + ' : ' + libelles[c.statut].toLowerCase()" (fermer)="ouvrir(null)">
+        @if (c.statut === 'RESERVEE') {
+          <p>Ce créneau est pris par le rendez-vous n° {{ c.rendezVousId }}. Le bloquer annule ce rendez-vous : le service Rendez-vous en est averti.</p>
+          <form [formGroup]="formCreneau" (ngSubmit)="bloquer()">
+            <label>Motif <input id="c-motif" formControlName="motif" maxlength="255" /></label>
+            <ng-container [ngTemplateOutlet]="message" />
+            <div class="actions"><button type="submit" class="danger" [disabled]="occupe()">Bloquer et annuler le rendez-vous</button></div>
+          </form>
+        } @else {
+          <form [formGroup]="formCreneau" (ngSubmit)="modifier()">
+            <ng-container [ngTemplateOutlet]="champs" />
+            <ng-container [ngTemplateOutlet]="message" />
+            <div class="actions">
+              <button type="submit" [disabled]="occupe()">Enregistrer</button>
+              @if (c.statut === 'LIBRE') {
+                <button type="button" class="secondaire" [disabled]="occupe()" (click)="bloquer()">Bloquer</button>
+              } @else {
+                <button type="button" class="secondaire" [disabled]="occupe()" (click)="debloquer()">Débloquer</button>
+              }
+              <button type="button" class="danger" [disabled]="occupe()" (click)="supprimerCreneau()">Supprimer</button>
+            </div>
+          </form>
+        }
+      </app-modale>
+    }
+    @case ('ajout') {
+      <app-modale titre="Ajouter un créneau" (fermer)="ouvrir(null)">
+        <form [formGroup]="formCreneau" (ngSubmit)="ajouter()">
+          <ng-container [ngTemplateOutlet]="champs" />
+          <ng-container [ngTemplateOutlet]="message" />
+          <div class="actions"><button type="submit" [disabled]="occupe()">Ajouter</button></div>
+        </form>
+      </app-modale>
+    }
+    @case ('lot') {
+      <app-modale titre="Générer un planning" (fermer)="ouvrir(null)">
+        <p>La plage horaire est découpée en créneaux pour chaque jour choisi. Les créneaux déjà présents sont conservés.</p>
+        <form [formGroup]="formLot" (ngSubmit)="generer()">
+          <div class="grille">
+            <label>Du <input id="l-du" type="date" formControlName="du" [min]="aujourdhui" /></label>
+            <label>Au <input id="l-au" type="date" formControlName="au" [min]="aujourdhui" /></label>
+            <label>De <input id="l-debut" type="time" formControlName="heureDebut" /></label>
+            <label>À <input id="l-fin" type="time" formControlName="heureFin" /></label>
+          </div>
+          <label>Durée d'un créneau (minutes) <input id="l-duree" type="number" min="5" max="240" formControlName="dureeMinutes" /></label>
+          <fieldset formArrayName="jours">
+            <legend>Jours</legend>
+            @for (j of jours; track j[0]) {
+              <label class="case"><input type="checkbox" [id]="'l-' + j[0]" [formControlName]="$index" /> {{ j[1] }}</label>
+            }
+          </fieldset>
+          @if (formLot.invalid && formLot.touched) { <p class="alerte" role="alert">Remplissez tous les champs. La durée va de 5 à 240 minutes.</p> }
+          <ng-container [ngTemplateOutlet]="message" />
+          <div class="actions"><button type="submit" [disabled]="occupe()">Générer</button></div>
+        </form>
+      </app-modale>
+    }
+    @case ('suppression') {
+      <app-modale titre="Supprimer ce médecin ?" (fermer)="ouvrir(null)">
+        <p>Le profil de Dr {{ m.prenom }} {{ m.nom }} et tous ses créneaux seront supprimés définitivement. Pour le retirer de la recherche sans rien perdre, désactivez-le.</p>
+        <ng-container [ngTemplateOutlet]="message" />
+        <div class="actions"><button type="button" class="danger" [disabled]="occupe()" (click)="supprimerMedecin()">Supprimer définitivement</button></div>
+      </app-modale>
+    }
+  }
+
+  <ng-template #champs [formGroup]="formCreneau">
+    <label>Date <input id="c-date" type="date" formControlName="date" [min]="aujourdhui" /></label>
+    <div class="grille">
+      <label>Début <input id="c-debut" type="time" formControlName="heureDebut" /></label>
+      <label>Fin <input id="c-fin" type="time" formControlName="heureFin" /></label>
+    </div>
+    <label>Motif ou note (facultatif) <input id="c-motif" formControlName="motif" maxlength="255" /></label>
+    @if (formCreneau.invalid && formCreneau.touched) { <p class="alerte" role="alert">Indiquez la date, l'heure de début et l'heure de fin.</p> }
+  </ng-template>
+  <ng-template #message>
+    @if (erreurAction(); as e) { <p class="alerte" role="alert">{{ e }}</p> }
+  </ng-template>
+}
