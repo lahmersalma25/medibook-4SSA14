@@ -13,7 +13,7 @@ domaine métier, chacun avec sa propre base de données.
 | Khalil Ben Othmen | Gestion des Utilisateurs (`utilisateurs-service`) |
 | Salma Lahmer | **Médecins et Disponibilités (`medecins-service`)** — implémenté dans ce dépôt |
 | Fatma Ben Tarjem | Rendez-vous (`rendezvous-service`) |
-| Hiba Ghrandi | Gestion des Dossiers Patients (`dossiers-patients-service`) |
+| Hiba Ghrandi | **Gestion des Dossiers Patients (`dossiers-patients-service`)** — implémenté dans ce dépôt |
 | Collectif | Analytique et aide à la décision (technologie avancée), infrastructure |
 
 ## Architecture
@@ -26,7 +26,8 @@ Angular ──► API Gateway (:8085) ──lb://──► microservices Spring 
 
 Diagramme complet : [Documentation/Diagrams/architecture.md](Documentation/Diagrams/architecture.md) ·
 dossier de conception du microservice Médecins :
-[Documentation/medecins-service.md](Documentation/medecins-service.md).
+[Documentation/medecins-service.md](Documentation/medecins-service.md) ·
+du microservice Dossiers patients : [Documentation/dossiers-patients-service.md](Documentation/dossiers-patients-service.md).
 
 | Composant | Technologie | Port |
 |---|---|---|
@@ -37,6 +38,7 @@ dossier de conception du microservice Médecins :
 | Messagerie | RabbitMQ 3.13 (management : 15672) | 5672 |
 | Traces | Zipkin 3 (Micrometer Tracing) | 9411 |
 | medecins-service | Spring Boot 3.5, Java 17, PostgreSQL 16, Flyway, OpenFeign, AMQP | 8081 |
+| dossiers-patients-service | Spring Boot 3.5, Java 17, MySQL 8.4, OpenFeign, AMQP | 8084 (interne, via la Gateway) |
 
 ## Structure du dépôt
 
@@ -44,6 +46,7 @@ dossier de conception du microservice Médecins :
 MediBook/
 ├── Backend/
 │   ├── medecins-service/      microservice Médecins et Disponibilités
+│   ├── dossiers-patients-service/  microservice Dossiers patients
 │   ├── api-gateway/           point d'entrée unique
 │   ├── eureka-server/         annuaire des services
 │   └── config-server/         configuration centralisée (config/*.yml)
@@ -53,7 +56,9 @@ MediBook/
 │   ├── Diagrams/              architecture, modèle de données, séquences (Mermaid)
 │   ├── Postman/               collection de démonstration
 │   ├── Dossier-technique-medecins-service.docx   dossier technique (Word)
-│   └── medecins-service.md    dossier de conception du microservice
+│   ├── medecins-service.md    dossier de conception du microservice Médecins
+│   ├── dossiers-patients-service.md  dossier de conception du microservice Dossiers patients
+│   └── tests-integration/     test réel Dossiers patients ↔ Médecins
 ├── docker/                    realm Keycloak importé, script d'init PostgreSQL
 ├── docker-compose.yml
 ├── docker-compose.hub.yml     variante Docker Hub / KillerCoda
@@ -68,7 +73,13 @@ MediBook/
 docker compose up -d --build
 ```
 
-Puis : Eureka <http://localhost:8761> · Swagger unifié <http://localhost:8085/swagger-ui.html> ·
+Sur un poste avec peu de mémoire (Docker Desktop à 2 Go), JVM plafonnées et sans Zipkin :
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.leger.yml up -d --build
+```
+
+Puis : application <http://localhost:4200> · Eureka <http://localhost:8761> · Swagger unifié <http://localhost:8085/swagger-ui.html> ·
 Keycloak <http://localhost:8099> (admin / admin) · RabbitMQ <http://localhost:15672> (guest / guest) ·
 Zipkin <http://localhost:9411> (traces).
 
@@ -77,7 +88,7 @@ Plusieurs instances du service : `docker compose up -d --scale medecins-service=
 `docker-compose.hub.yml` (aucun build).
 
 Comptes du realm `medibook` (mot de passe `password`) : `admin1` (ADMIN), `dr.bensalah` et `dr.trabelsi` (MEDECIN),
-`patient1` (PATIENT) ; client à compte de service `rendezvous-service` (rôle SERVICE, secret
+`patient1` et `patient2` (PATIENT) ; client à compte de service `rendezvous-service` (rôle SERVICE, secret
 `medibook-rendezvous-secret`). Des médecins et créneaux de démonstration sont créés au premier démarrage.
 
 Obtenir un jeton puis appeler l'API :
@@ -109,7 +120,9 @@ d'un Keycloak sur `localhost:8099` (realm `medibook`).
 
 ```bash
 cd Backend/medecins-service && mvn test   # 27 tests : PostgreSQL et broker AMQP embarqués, WireMock
-cd Backend/api-gateway      && mvn test   # 11 tests : sécurité, repli, rate limiting
+cd Backend/dossiers-patients-service && mvn test   # 43 tests : H2, faux serveur HTTP, sécurité, messages
+cd Backend/api-gateway      && mvn test   # 15 tests : sécurité, repli, rate limiting
+cd Frontend                 && npm test -- --watch=false   # 27 tests
 ```
 
 ## Choix techniques principaux
