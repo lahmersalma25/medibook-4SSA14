@@ -13,7 +13,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-@WebMvcTest(controllers = UtilisateurController.class)
+@WebMvcTest(controllers = UtilisateurController.class, properties = "spring.cloud.config.enabled=false")
 class UtilisateurControllerTest {
 
     @Autowired MockMvc mvc;
