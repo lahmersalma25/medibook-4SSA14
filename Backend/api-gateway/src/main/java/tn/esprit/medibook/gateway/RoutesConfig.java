@@ -30,10 +30,21 @@ public class RoutesConfig {
                         .path("/medecins-service/v3/api-docs")
                         .filters(f -> f.rewritePath("/medecins-service/(?<chemin>.*)", "/${chemin}"))
                         .uri("lb://medecins-service"))
+                // ---- microservice Dossiers patients (dossiers + consultations)
+                .route("dossiers-patients-service", r -> r
+                        .path("/api/dossiers-patients/**", "/api/consultations/**")
+                        .filters(f -> f
+                                .requestRateLimiter(rl -> rl.setRateLimiter(rateLimiter).setKeyResolver(keyResolver))
+                                .circuitBreaker(cb -> cb.setName("dossiersCB").setFallbackUri("forward:/fallback/dossiers-patients-service"))
+                                .retry(retry -> retry.setRetries(2).setMethods(HttpMethod.GET)))
+                        .uri("lb://dossiers-patients-service"))
+                .route("dossiers-patients-service-docs", r -> r
+                        .path("/dossiers-patients-service/v3/api-docs")
+                        .filters(f -> f.rewritePath("/dossiers-patients-service/(?<chemin>.*)", "/${chemin}"))
+                        .uri("lb://dossiers-patients-service"))
                 // ---- microservices des autres membres de l'équipe (routes prêtes pour l'intégration)
                 .route("utilisateurs-service", r -> r.path("/api/utilisateurs/**").uri("lb://utilisateurs-service"))
                 .route("rendezvous-service", r -> r.path("/api/rendezvous/**").uri("lb://rendezvous-service"))
-                .route("dossiers-patients-service", r -> r.path("/api/dossiers/**").uri("lb://dossiers-patients-service"))
                 .route("notifications-service", r -> r.path("/api/notifications/**").uri("lb://notifications-service"))
                 .route("analytique-service", r -> r.path("/api/analytique/**").uri("lb://analytique-service"))
                 .build();
