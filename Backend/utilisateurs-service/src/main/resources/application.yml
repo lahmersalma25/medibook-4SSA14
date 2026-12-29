@@ -19,12 +19,21 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate          # le schéma est géré par Flyway
+  flyway:
+    locations: ${FLYWAY_LOCATIONS:classpath:db/migration,classpath:db/demo}   # db/demo : comptes du realm Keycloak
+
   rabbitmq:
     host: ${RABBITMQ_HOST:localhost}
     port: ${RABBITMQ_PORT:5672}
     username: ${RABBITMQ_USERNAME:guest}
     password: ${RABBITMQ_PASSWORD:guest}
 
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8099/realms/medibook}
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8099/realms/medibook/protocol/openid-connect/certs}
   mvc:
     problemdetails:
       enabled: true
@@ -46,6 +55,14 @@ management:
     health:
       probes:
         enabled: true             # /actuator/health/liveness et /readiness
+
+medibook:
+  keycloak:
+    url: ${KEYCLOAK_URL:http://localhost:8099}
+    realm: medibook
+    client-app: medibook-frontend
+    client-admin: utilisateurs-service          # compte de service qui administre les comptes
+    client-admin-secret: ${KEYCLOAK_CLIENT_SECRET:medibook-utilisateurs-secret}
 
 springdoc:
   swagger-ui:

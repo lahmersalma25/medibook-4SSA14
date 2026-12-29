@@ -42,9 +42,9 @@ public class RoutesConfig {
                         .path("/dossiers-patients-service/v3/api-docs")
                         .filters(f -> f.rewritePath("/dossiers-patients-service/(?<chemin>.*)", "/${chemin}"))
                         .uri("lb://dossiers-patients-service"))
-                // ---- microservice Gestion des Utilisateurs
+                // ---- microservice Gestion des Utilisateurs (comptes + authentification)
                 .route("utilisateurs-service", r -> r
-                        .path("/api/utilisateurs/**")
+                        .path("/api/utilisateurs/**", "/api/auth/**")
                         .filters(f -> f
                                 .requestRateLimiter(rl -> rl.setRateLimiter(rateLimiter).setKeyResolver(keyResolver))
                                 .circuitBreaker(cb -> cb.setName("utilisateursCB").setFallbackUri("forward:/fallback/utilisateurs-service"))

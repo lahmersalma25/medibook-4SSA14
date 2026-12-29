@@ -64,16 +64,30 @@
       "standardFlowEnabled": false,
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": true
+    },
+    {
+      "clientId": "utilisateurs-service",
+      "name": "Microservice Utilisateurs (administration des comptes)",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "medibook-utilisateurs-secret",
+      "protocol": "openid-connect",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true
     }
   ],
   "users": [
     {
+      "id": "a1000000-0000-4000-8000-000000000500",
       "username": "admin1",
       "email": "admin@medibook.tn",
       "firstName": "Admin",
       "lastName": "MediBook",
       "enabled": true,
       "emailVerified": true,
+      "attributes": { "utilisateur_id": ["500"] },
       "credentials": [{ "type": "password", "value": "password", "temporary": false }],
       "realmRoles": ["ADMIN"]
     },
@@ -85,6 +99,7 @@
       "lastName": "Ben Salah",
       "enabled": true,
       "emailVerified": true,
+      "attributes": { "utilisateur_id": ["503"] },
       "credentials": [{ "type": "password", "value": "password", "temporary": false }],
       "realmRoles": ["MEDECIN"]
     },
@@ -96,10 +111,12 @@
       "lastName": "Trabelsi",
       "enabled": true,
       "emailVerified": true,
+      "attributes": { "utilisateur_id": ["504"] },
       "credentials": [{ "type": "password", "value": "password", "temporary": false }],
       "realmRoles": ["MEDECIN"]
     },
     {
+      "id": "a1000000-0000-4000-8000-000000000501",
       "username": "patient1",
       "email": "patient1@medibook.tn",
       "firstName": "Lina",
@@ -111,6 +128,7 @@
       "realmRoles": ["PATIENT"]
     },
     {
+      "id": "a1000000-0000-4000-8000-000000000502",
       "username": "patient2",
       "email": "patient2@medibook.tn",
       "firstName": "Sami",
@@ -126,6 +144,12 @@
       "enabled": true,
       "serviceAccountClientId": "rendezvous-service",
       "realmRoles": ["SERVICE"]
+    },
+    {
+      "username": "service-account-utilisateurs-service",
+      "enabled": true,
+      "serviceAccountClientId": "utilisateurs-service",
+      "clientRoles": { "realm-management": ["manage-users", "view-users", "view-realm"] }
     }
   ],
   "components": {

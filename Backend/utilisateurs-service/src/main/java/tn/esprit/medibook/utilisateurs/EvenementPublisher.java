@@ -31,7 +31,7 @@ public class EvenementPublisher {
     }
 
     public void compteFerme(Utilisateur u) {
-        UtilisateurEvenement evenement = new UtilisateurEvenement(UUID.randomUUID(), u.getId(),
+        UtilisateurEvenement evenement = new UtilisateurEvenement(UUID.randomUUID(), u.getId(), u.getKeycloakId(),
                 u.getRole(), Instant.now());
         envoi.execute(() -> {
             try {
