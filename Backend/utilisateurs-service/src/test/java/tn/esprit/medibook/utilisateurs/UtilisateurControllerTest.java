@@ -13,6 +13,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+/** Contrat JSON lu par medecins-service et dossiers-patients-service via OpenFeign. */
 @WebMvcTest(controllers = UtilisateurController.class, properties = "spring.cloud.config.enabled=false")
 class UtilisateurControllerTest {
 
@@ -20,12 +21,13 @@ class UtilisateurControllerTest {
     @MockitoBean UtilisateurService service;
 
     @Test
-    void unCompteEstRenvoyeEnJson() throws Exception {
+    void leContratDesAutresServicesEstRespecte() throws Exception {
         when(service.trouver(501L)).thenReturn(
                 new Utilisateur(501L, "Mansour", "Lina", "patient1@medibook.tn", null, Role.PATIENT));
         mvc.perform(get("/api/utilisateurs/501")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(501))
                 .andExpect(jsonPath("$.role").value("PATIENT"))
+                .andExpect(jsonPath("$.roles[0]").value("PATIENT"))
                 .andExpect(jsonPath("$.actif").value(true));
     }
 

@@ -6,6 +6,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.time.Instant;
+import java.util.List;
 
 /** Objets échangés par l'API REST. */
 public final class Dto {
@@ -31,11 +32,12 @@ public final class Dto {
 
     public record ChangementRole(@NotNull Role role) {}
 
+    /** {@code role} est lu par dossiers-patients-service, {@code roles} par medecins-service. */
     public record UtilisateurVue(Long id, String nom, String prenom, String email, String telephone,
-                                 Role role, boolean actif, Instant dateCreation) {
+                                 Role role, List<Role> roles, boolean actif, Instant dateCreation) {
         static UtilisateurVue de(Utilisateur u) {
             return new UtilisateurVue(u.getId(), u.getNom(), u.getPrenom(), u.getEmail(), u.getTelephone(),
-                    u.getRole(), u.isActif(), u.getDateCreation());
+                    u.getRole(), List.of(u.getRole()), u.isActif(), u.getDateCreation());
         }
     }
 }
