@@ -1,0 +1,17 @@
+# MediBook - utilisateurs-service
+# Valeurs par défaut pour un lancement local ; surchargées par les variables d'environnement.
+server:
+  port: ${SERVER_PORT:8086}
+  shutdown: graceful
+
+spring:
+  application:
+    name: utilisateurs-service
+
+  mvc:
+    problemdetails:
+      enabled: true
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
