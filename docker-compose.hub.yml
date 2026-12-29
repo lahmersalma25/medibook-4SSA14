@@ -132,8 +132,60 @@ services:
       retries: 30
     restart: unless-stopped
 
+  # ------------------------------------------------------------------ microservice Dossiers patients
+  mysql-dossiers:
+    image: mysql:8.4
+    container_name: medibook-mysql-dossiers
+    command: ["--performance-schema=OFF", "--innodb-buffer-pool-size=64M"]
+    environment:
+      MYSQL_DATABASE: medibook_dossiers_patients
+      MYSQL_USER: medibook
+      MYSQL_PASSWORD: ${DOSSIERS_DB_PASSWORD:-medibook}   # valeur de démonstration, à surcharger dans .env
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+    ports:
+      - "127.0.0.1:3307:3306"
+    volumes:
+      - dossiers_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u medibook -p$$MYSQL_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+    restart: unless-stopped
+
+  dossiers-patients-service:
+    image: ${DOCKERHUB_USER:-medibook}/dossiers-patients-service:1.0.0
+    # aucun port publié : les données médicales ne sont accessibles que par la Gateway
+    environment:
+      SERVER_ADDRESS: 0.0.0.0
+      CONFIG_SERVER_URL: http://config-server:8888
+      EUREKA_URL: http://eureka-server:8761/eureka
+      EUREKA_INSTANCE_IP: dossiers-patients-service
+      DB_HOST: mysql-dossiers
+      DB_USERNAME: medibook
+      DB_PASSWORD: ${DOSSIERS_DB_PASSWORD:-medibook}
+      RABBITMQ_HOST: rabbitmq
+      KEYCLOAK_ISSUER_URI: http://localhost:8099/realms/medibook
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8099/realms/medibook/protocol/openid-connect/certs
+    depends_on:
+      mysql-dossiers:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      config-server:
+        condition: service_healthy
+      keycloak:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:8084/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+
   # Autres microservices de l'équipe : à ajouter ici sur le même modèle
-  # (utilisateurs-service, rendezvous-service, dossiers-patients-service, notifications-service, analytique-service),
+  # (utilisateurs-service, rendezvous-service, notifications-service, analytique-service),
   # chacun avec SA propre base de données.
 
   # ------------------------------------------------------------------ point d'entrée unique
@@ -159,3 +211,4 @@ services:
 
 volumes:
   medecins_data:
+  dossiers_data:
