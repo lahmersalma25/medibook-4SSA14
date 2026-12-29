@@ -12,13 +12,13 @@ flowchart LR
         MQ[("RabbitMQ :5672")]
 
         GW -->|lb://medecins-service| MED["medecins-service :8081<br/>Médecins et Disponibilités"]
-        GW -->|lb://utilisateurs-service| USR["utilisateurs-service"]
+        GW -->|lb://utilisateurs-service| USR["utilisateurs-service :8086<br/>Gestion des Utilisateurs"]
         GW -->|lb://rendezvous-service| RDV["rendezvous-service"]
         GW -->|lb://dossiers-patients-service| DOS["dossiers-patients-service"]
         GW -->|lb://notifications-service| NOT["notifications-service"]
 
         MED --- DBM[("PostgreSQL<br/>medecins_db")]
-        USR --- DBU[("base Utilisateurs")]
+        USR --- DBU[("PostgreSQL<br/>utilisateurs_db")]
         RDV --- DBR[("base Rendez-vous")]
         DOS --- DBD[("MySQL<br/>medibook_dossiers_patients")]
         NOT --- DBN[("base Notifications")]
@@ -34,11 +34,13 @@ flowchart LR
         MQ ==> DOS
         DOS ==>|consultation.ajoutee| MQ
         MED ==>|medecin.* / disponibilite.*| MQ
+        USR ==>|utilisateur.ferme| MQ
         MQ ==> NOT
         MQ ==> RDV
     end
 
     GW -. valide JWT (JWKS) .-> KC
+    USR -. administration des comptes, JWT .-> KC
     MED -. valide JWT (JWKS) .-> KC
     MED -. enregistrement + heartbeat .-> EU
     GW -. découverte .-> EU
