@@ -11,6 +11,8 @@ interface Jeton {
   preferred_username?: string;
   name?: string;
   realm_access?: { roles: string[] };
+  /** Identifiant dans utilisateurs-service (attribut Keycloak), utilisé comme patientId. */
+  utilisateur_id?: number;
 }
 
 /** Connexion Keycloak : Authorization Code + PKCE. Les jetons restent en mémoire, jamais dans localStorage. */
@@ -24,6 +26,7 @@ export class AuthService {
   readonly connecte = computed(() => this.jeton() !== null);
   readonly nom = computed(() => this.jeton()?.name || this.jeton()?.preferred_username || '');
   readonly sub = computed(() => this.jeton()?.sub ?? null);
+  readonly utilisateurId = computed(() => this.jeton()?.utilisateur_id ?? null);
   readonly role = computed<Role | null>(() => {
     const roles = this.jeton()?.realm_access?.roles ?? [];
     return (['ADMIN', 'MEDECIN', 'PATIENT'] as const).find((r) => roles.includes(r)) ?? null;

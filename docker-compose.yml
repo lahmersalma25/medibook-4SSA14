@@ -212,6 +212,17 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  # ------------------------------------------------------------------ interface Angular (http://localhost:4200)
+  frontend:
+    build: ./Frontend
+    image: ${DOCKERHUB_USER:-medibook}/frontend:1.0.0
+    container_name: medibook-frontend
+    ports:
+      - "4200:80"        # même adresse qu'en développement : autorisée par Keycloak et par le CORS de la Gateway
+    depends_on:
+      - api-gateway
+    restart: unless-stopped
+
 volumes:
   medecins_data:
   dossiers_data:
