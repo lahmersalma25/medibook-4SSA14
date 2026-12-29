@@ -1,0 +1,4 @@
+# Configuration centralisée de utilisateurs-service (prioritaire sur son application.yml)
+info:
+  configuration:
+    source: config-server
