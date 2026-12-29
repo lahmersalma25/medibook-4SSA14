@@ -11,7 +11,11 @@ import { AuthService } from '../core/auth';
         <h1>Trouvez un praticien et ses créneaux libres</h1>
         <p>Recherchez par spécialité, par ville ou par date. Les médecins organisent ici leur planning.</p>
         @if (auth.connecte()) {
-          <a class="bouton" routerLink="/medecins">Rechercher un praticien</a>
+          <div class="actions">
+            <a class="bouton" routerLink="/medecins">Rechercher un praticien</a>
+            @if (auth.role() === 'MEDECIN') { <a class="bouton secondaire" routerLink="/medecin/dossiers">Dossiers patients</a> }
+            @if (auth.role() === 'PATIENT') { <a class="bouton secondaire" routerLink="/patient/mon-dossier">Mon dossier médical</a> }
+          </div>
         } @else {
           <button type="button" (click)="auth.connexion()">Se connecter</button>
         }

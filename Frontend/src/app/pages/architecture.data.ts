@@ -1,0 +1,122 @@
+/** Textes de la page « Comment ça marche ». À garder d'accord avec le code des microservices. */
+export interface Etape {
+  ou: string;
+  icone: string;
+  titre: string;
+  detail: string;
+  pourquoi: string;
+  asynchrone?: boolean;
+}
+
+export interface Scenario {
+  titre: string;
+  icone: string;
+  resume: string;
+  etapes: Etape[];
+}
+
+export const SCENARIOS: Scenario[] = [
+  {
+    titre: 'Lire un dossier',
+    icone: 'bi-eye',
+    resume: 'Un patient ouvre « Mon dossier ». La réponse doit arriver tout de suite : tout est synchrone.',
+    etapes: [
+      {
+        ou: 'Keycloak', icone: 'bi-key', titre: 'Connexion',
+        detail: "Le patient se connecte sur la page Keycloak et reçoit un jeton JWT signé, avec son rôle et son identifiant.",
+        pourquoi: "Le mot de passe reste chez Keycloak. Aucun microservice ne le voit ni ne le stocke.",
+      },
+      {
+        ou: 'Gateway', icone: 'bi-signpost-split', titre: "Porte d'entrée unique",
+        detail: "Angular envoie la demande avec le jeton. La Gateway vérifie le jeton : absent ou faux, elle répond 401.",
+        pourquoi: "Le navigateur ne connaît qu'une adresse, et une demande sans jeton n'atteint jamais le service.",
+      },
+      {
+        ou: 'Eureka', icone: 'bi-broadcast', titre: "Trouver l'adresse du service",
+        detail: "La Gateway cherche « dossiers-patients-service » dans la liste reçue d'Eureka, puis lui transmet la demande.",
+        pourquoi: "L'adresse d'un conteneur peut changer. On utilise un nom, jamais une adresse écrite en dur.",
+      },
+      {
+        ou: 'Dossiers patients', icone: 'bi-folder2-open', titre: 'Vérifier le droit de lecture',
+        detail: "Le service revérifie le jeton et compare l'identifiant du patient avec celui du dossier. Le dossier d'un autre patient donne 403.",
+        pourquoi: "Seul ce service sait à qui appartient un dossier. La Gateway ne peut pas décider à sa place.",
+      },
+      {
+        ou: 'MySQL', icone: 'bi-database', titre: 'Lire les données',
+        detail: "Le service lit le dossier dans sa propre base et renvoie du JSON, affiché par Angular.",
+        pourquoi: "Chaque microservice a sa base : personne d'autre ne modifie ces données directement.",
+      },
+    ],
+  },
+  {
+    titre: 'Ajouter une consultation',
+    icone: 'bi-journal-plus',
+    resume: "Le médecin enregistre une consultation. Le service interroge d'abord les autres microservices, puis prévient l'analytique sans l'attendre.",
+    etapes: [
+      {
+        ou: 'Gateway', icone: 'bi-signpost-split', titre: 'La demande arrive',
+        detail: "La Gateway vérifie le jeton, puis le service contrôle que l'utilisateur a le rôle MEDECIN.",
+        pourquoi: "Un patient peut lire son dossier, mais il ne doit pas écrire dedans.",
+      },
+      {
+        ou: 'OpenFeign', icone: 'bi-telephone', titre: 'Vérifier auprès des autres services',
+        detail: "Le service demande à medecins-service si le médecin existe et, s'il y a un rendez-vous, à rendezvous-service s'il correspond bien au patient et au médecin.",
+        pourquoi: "Il faut la réponse avant d'enregistrer, donc on attend. Si un service est arrêté, l'erreur 503 est claire et rien n'est enregistré.",
+      },
+      {
+        ou: 'MySQL', icone: 'bi-database', titre: 'Enregistrer',
+        detail: "La consultation est enregistrée et le rendez-vous lié passe à « documenté », dans la même transaction.",
+        pourquoi: "Soit tout est enregistré, soit rien : pas de données à moitié écrites.",
+      },
+      {
+        ou: 'RabbitMQ', icone: 'bi-envelope-paper', titre: "Publier « consultation ajoutée »", asynchrone: true,
+        detail: "Après l'enregistrement, un message part dans l'exchange medibook.dossiers.exchange. Il ne contient ni diagnostic, ni traitement, ni identifiant du patient.",
+        pourquoi: "Le médecin n'a pas à attendre les statistiques. Si RabbitMQ est arrêté, la consultation reste enregistrée, mais ce message est perdu.",
+      },
+      {
+        ou: 'Analytique', icone: 'bi-bar-chart', titre: 'Compter', asynchrone: true,
+        detail: "analytique-service (partie de l'équipe) doit brancher sa file sur cet exchange pour calculer ses indicateurs.",
+        pourquoi: "Un nouveau service peut écouter ces messages sans changer une ligne du service dossiers.",
+      },
+    ],
+  },
+  {
+    titre: 'Rendez-vous terminé',
+    icone: 'bi-calendar-check',
+    resume: "rendezvous-service annonce la fin d'un rendez-vous. Le dossier affiche alors « à documenter », même si le service dossiers était arrêté à ce moment-là.",
+    etapes: [
+      {
+        ou: 'Rendez-vous', icone: 'bi-calendar-check', titre: "Publier l'événement",
+        detail: "rendezvous-service publie un message avec la clé « rendezvous.termine » dans medibook.rendezvous.exchange.",
+        pourquoi: "Il annonce un fait. Il n'a pas besoin de savoir qui écoute.",
+      },
+      {
+        ou: 'File RabbitMQ', icone: 'bi-inbox', titre: 'Garder le message', asynchrone: true,
+        detail: "RabbitMQ range le message dans la file dossiers-patients.rendezvous-termine.queue.",
+        pourquoi: "Si le service dossiers est arrêté, le message attend dans la file et sera lu au redémarrage.",
+      },
+      {
+        ou: 'Dossiers patients', icone: 'bi-folder2-open', titre: 'Traiter une seule fois', asynchrone: true,
+        detail: "Le service lit le message et crée un suivi « à documenter ». Si le même rendez-vous arrive deux fois, le doublon est ignoré.",
+        pourquoi: "RabbitMQ peut livrer un message deux fois : le résultat doit rester le même.",
+      },
+      {
+        ou: 'File DLQ', icone: 'bi-exclamation-triangle', titre: "En cas d'erreur seulement", asynchrone: true,
+        detail: "Après 3 essais ratés, le message est mis de côté dans dossiers-patients.dlq.",
+        pourquoi: "Un mauvais message ne bloque pas les autres, et on peut l'examiner au lieu de le perdre.",
+      },
+    ],
+  },
+];
+
+export const BRIQUES: { nom: string; port: string; icone: string; role: string; sans: string }[] = [
+  { nom: 'dossiers-patients-service', port: '8084 (interne)', icone: 'bi-folder2-open', role: 'Gère les dossiers médicaux, les consultations et le suivi des rendez-vous.', sans: 'plus de dossier médical ; les autres services continuent.' },
+  { nom: 'medecins-service', port: '8081', icone: 'bi-person-badge', role: 'Gère les praticiens, les spécialités et les créneaux, dans sa base PostgreSQL.', sans: "plus de recherche de praticien, et aucune consultation ne peut être ajoutée (503)." },
+  { nom: 'api-gateway', port: '8085', icone: 'bi-signpost-split', role: "Porte d'entrée unique des API : vérifie le jeton et dirige vers le bon service.", sans: "l'application ne peut plus appeler aucune API." },
+  { nom: 'eureka-server', port: '8761', icone: 'bi-broadcast', role: 'Annuaire : chaque service y inscrit son nom et son adresse.', sans: 'il faudrait écrire les adresses en dur et les corriger à chaque changement.' },
+  { nom: 'config-server', port: '8888', icone: 'bi-sliders', role: 'Donne au service sa configuration au démarrage. Aucun mot de passe dedans.', sans: 'le service dossiers refuse de démarrer.' },
+  { nom: 'Keycloak', port: '8099', icone: 'bi-key', role: 'Gère les comptes, les rôles et les jetons JWT.', sans: 'chaque service devrait gérer lui-même les mots de passe.' },
+  { nom: 'RabbitMQ', port: '5672 / 15672', icone: 'bi-envelope-paper', role: 'Transporte et garde les messages entre les services.', sans: 'les services devraient tous être allumés en même temps pour se prévenir.' },
+  { nom: 'MySQL', port: '3307', icone: 'bi-database', role: 'Base propre au service dossiers patients.', sans: 'rien ne serait conservé.' },
+  { nom: 'Frontend (Angular + Nginx)', port: '4200', icone: 'bi-window', role: "Affiche l'interface. Elle n'appelle que la Gateway et Keycloak.", sans: 'on ne pourrait utiliser les API que par Swagger ou Postman.' },
+];

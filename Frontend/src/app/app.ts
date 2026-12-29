@@ -1,34 +1,35 @@
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from './core/auth';
+import { ThemeService } from './core/theme.service';
+import { ConfirmationComponent } from './shared/confirmation.component';
+import { ConfirmationService } from './shared/confirmation.service';
+import { NotificationsComponent } from './shared/notifications.component';
 
+/** Cadre commun : navigation, thème et notifications autour des pages Praticiens et Dossiers patients. */
 @Component({
   selector: 'app-root',
-  imports: [RouterLink, RouterLinkActive, RouterOutlet],
-  template: `
-    <a class="evitement" href="#contenu">Aller au contenu</a>
-    <nav class="barre" aria-label="Navigation principale">
-      <a class="marque" routerLink="/">MediBook</a>
-      @if (auth.connecte()) {
-        <a routerLink="/medecins" routerLinkActive="actif">Praticiens</a>
-        @if (auth.role() === 'MEDECIN') {
-          <a routerLink="/planning" routerLinkActive="actif">Mon planning</a>
-        }
-        @if (auth.admin()) {
-          <a routerLink="/specialites" routerLinkActive="actif">Spécialités</a>
-        }
-        <span class="compte">{{ auth.nom() }} <small>{{ auth.role() ? libelles[auth.role()!] : 'Sans rôle' }}</small></span>
-        <button type="button" class="clair" (click)="auth.deconnexion()">Se déconnecter</button>
-      } @else {
-        <button type="button" class="clair pousse" (click)="auth.connexion()">Se connecter</button>
-      }
-    </nav>
-    <main id="contenu"><router-outlet /></main>
-  `,
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, NotificationsComponent, ConfirmationComponent],
+  templateUrl: './app.html',
+  styleUrl: './app.css',
 })
 export class App {
   protected readonly auth = inject(AuthService);
+  protected readonly theme = inject(ThemeService);
+  private readonly confirmation = inject(ConfirmationService);
+  protected readonly menuOuvert = signal(false);
+  protected readonly menuUtilisateur = signal(false);
   protected readonly libelles: Record<string, string> = {
     ADMIN: 'Administrateur', MEDECIN: 'Médecin', PATIENT: 'Patient',
   };
+  protected readonly initiales = computed(() =>
+    this.auth.nom().split(/\s+/).map((mot) => mot[0] ?? '').join('').slice(0, 2).toUpperCase());
+
+  protected async deconnexion(): Promise<void> {
+    this.menuUtilisateur.set(false);
+    const ok = await this.confirmation.demander({
+      titre: 'Déconnexion', message: 'Voulez-vous fermer votre session MediBook ?', libelleOk: 'Se déconnecter',
+    });
+    if (ok) await this.auth.deconnexion();
+  }
 }
