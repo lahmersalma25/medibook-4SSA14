@@ -1,0 +1,478 @@
+{
+  "info": {
+    "name": "MediBook - Dossiers patients",
+    "description": "Jetons Keycloak et règles d'accès par rôle, via la Gateway. Lancer d'abord 'docker compose up -d --build', puis les requêtes de jeton.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8085"
+    },
+    {
+      "key": "keycloakUrl",
+      "value": "http://localhost:8099"
+    },
+    {
+      "key": "motDePasseTest",
+      "value": "password"
+    },
+    {
+      "key": "jetonMedecin",
+      "value": ""
+    },
+    {
+      "key": "jetonPatient",
+      "value": ""
+    },
+    {
+      "key": "jetonPatient2",
+      "value": ""
+    },
+    {
+      "key": "jetonAdmin",
+      "value": ""
+    },
+    {
+      "key": "dossierPatient501",
+      "value": "7"
+    }
+  ],
+  "item": [
+    {
+      "name": "Jeton dr.bensalah",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"200\",()=>pm.response.to.have.status(200));",
+              "pm.collectionVariables.set(\"jetonMedecin\", pm.response.json().access_token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [],
+        "url": "{{keycloakUrl}}/realms/medibook/protocol/openid-connect/token",
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            {
+              "key": "grant_type",
+              "value": "password"
+            },
+            {
+              "key": "client_id",
+              "value": "medibook-frontend"
+            },
+            {
+              "key": "username",
+              "value": "dr.bensalah"
+            },
+            {
+              "key": "password",
+              "value": "{{motDePasseTest}}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Jeton patient1",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"200\",()=>pm.response.to.have.status(200));",
+              "pm.collectionVariables.set(\"jetonPatient\", pm.response.json().access_token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [],
+        "url": "{{keycloakUrl}}/realms/medibook/protocol/openid-connect/token",
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            {
+              "key": "grant_type",
+              "value": "password"
+            },
+            {
+              "key": "client_id",
+              "value": "medibook-frontend"
+            },
+            {
+              "key": "username",
+              "value": "patient1"
+            },
+            {
+              "key": "password",
+              "value": "{{motDePasseTest}}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Jeton patient2",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"200\",()=>pm.response.to.have.status(200));",
+              "pm.collectionVariables.set(\"jetonPatient2\", pm.response.json().access_token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [],
+        "url": "{{keycloakUrl}}/realms/medibook/protocol/openid-connect/token",
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            {
+              "key": "grant_type",
+              "value": "password"
+            },
+            {
+              "key": "client_id",
+              "value": "medibook-frontend"
+            },
+            {
+              "key": "username",
+              "value": "patient2"
+            },
+            {
+              "key": "password",
+              "value": "{{motDePasseTest}}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Jeton admin1",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"200\",()=>pm.response.to.have.status(200));",
+              "pm.collectionVariables.set(\"jetonAdmin\", pm.response.json().access_token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [],
+        "url": "{{keycloakUrl}}/realms/medibook/protocol/openid-connect/token",
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            {
+              "key": "grant_type",
+              "value": "password"
+            },
+            {
+              "key": "client_id",
+              "value": "medibook-frontend"
+            },
+            {
+              "key": "username",
+              "value": "admin1"
+            },
+            {
+              "key": "password",
+              "value": "{{motDePasseTest}}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Sans jeton → 401",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "auth": {
+          "type": "noauth"
+        },
+        "url": "{{baseUrl}}/api/dossiers-patients"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"statut 401\",()=>pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Médecin : liste → 200",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{jetonMedecin}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/api/dossiers-patients"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"statut 200\",()=>pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Patient 501 : son dossier → 200",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{jetonPatient}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/api/dossiers-patients/patient/501"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"statut 200\",()=>pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Patient 501 : dossier par id → 200",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{jetonPatient}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/api/dossiers-patients/{{dossierPatient501}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"statut 200\",()=>pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Patient 501 : liste complète → 403",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{jetonPatient}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/api/dossiers-patients"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"statut 403\",()=>pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Patient 501 : modification → 403",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{jetonPatient}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/api/dossiers-patients/{{dossierPatient501}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"allergies\":\"x\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"statut 403\",()=>pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Patient 502 : dossier de 501 → 403",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{jetonPatient2}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/api/dossiers-patients/{{dossierPatient501}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"statut 403\",()=>pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin : dossiers → 403",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{jetonAdmin}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/api/dossiers-patients"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"statut 403\",()=>pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Médecin : PATCH → 200",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{jetonMedecin}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/api/dossiers-patients/{{dossierPatient501}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"allergies\":\"Pollen (fictif)\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"statut 200\",()=>pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
