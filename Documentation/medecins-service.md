@@ -162,7 +162,7 @@ n'a pas de `container_name`, ses instances s'enregistrent séparément dans Eure
 
 ## 7. Tests (pyramide de tests, chapitre 5)
 
-`mvn test` dans `Backend/medecins-service` — **27 tests, sans Docker** :
+`mvn test` dans `Backend/medecins-service` — **28 tests, sans Docker** :
 
 | Classe | Niveau | Ce qui est vérifié |
 |---|---|---|

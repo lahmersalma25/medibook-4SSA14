@@ -57,6 +57,8 @@ public class MedecinController {
     @GetMapping("/moi")
     @PreAuthorize("hasRole('MEDECIN')")
     @Operation(summary = "Profil du médecin connecté (MEDECIN)")
+    @ApiResponse(responseCode = "200", description = "Profil trouvé")
+    @ApiResponse(responseCode = "404", description = "Aucun profil lié à ce compte")
     public MedecinResponse profilConnecte() {
         return medecinService.profilConnecte();
     }
@@ -67,6 +69,7 @@ public class MedecinController {
             description = "Si utilisateurId est fourni, le compte est vérifié auprès du microservice Utilisateurs (OpenFeign).")
     @ApiResponse(responseCode = "201", description = "Médecin créé (en-tête Location)")
     @ApiResponse(responseCode = "400", description = "Données invalides ou compte inexistant / sans rôle MEDECIN")
+    @ApiResponse(responseCode = "404", description = "Spécialité introuvable")
     @ApiResponse(responseCode = "409", description = "Email ou compte déjà utilisé")
     @ApiResponse(responseCode = "503", description = "Service Utilisateurs indisponible")
     public ResponseEntity<MedecinResponse> creer(@Valid @RequestBody MedecinRequest req) {
@@ -78,7 +81,10 @@ public class MedecinController {
     @PutMapping("/{id}")
     @PreAuthorize("hasAnyRole('ADMIN','MEDECIN')")
     @Operation(summary = "Remplacer le profil (ADMIN ou médecin propriétaire)")
+    @ApiResponse(responseCode = "200", description = "Profil modifié")
     @ApiResponse(responseCode = "403", description = "Pas propriétaire du profil")
+    @ApiResponse(responseCode = "404", description = "Médecin ou spécialité introuvable")
+    @ApiResponse(responseCode = "409", description = "Email ou compte déjà utilisé")
     public MedecinResponse modifier(@PathVariable Long id, @Valid @RequestBody MedecinRequest req) {
         return medecinService.modifier(id, req);
     }

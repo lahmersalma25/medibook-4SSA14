@@ -77,6 +77,7 @@ public class DisponibiliteController {
     @PutMapping("/api/disponibilites/{id}")
     @PreAuthorize("hasAnyRole('MEDECIN','ADMIN')")
     @Operation(summary = "Modifier les horaires d'un créneau non réservé")
+    @ApiResponse(responseCode = "200", description = "Créneau modifié")
     @ApiResponse(responseCode = "409", description = "Créneau réservé ou chevauchement")
     public DisponibiliteResponse modifier(@PathVariable Long id, @Valid @RequestBody DisponibiliteRequest req) {
         return disponibiliteService.modifier(id, req);
