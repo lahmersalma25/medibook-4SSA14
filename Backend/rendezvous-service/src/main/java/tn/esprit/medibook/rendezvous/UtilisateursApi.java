@@ -5,7 +5,7 @@ import org.springframework.web.bind.annotation.*;
 
 @FeignClient(name="utilisateurs-service")
 interface UtilisateursApi {
-    record Compte(Long id, String role, boolean actif) {}
+    record Compte(Long id, String nom, String prenom, String role, boolean actif) {}
 
     @GetMapping("/api/utilisateurs/{id}")
     Compte lire(@PathVariable("id") Long id);

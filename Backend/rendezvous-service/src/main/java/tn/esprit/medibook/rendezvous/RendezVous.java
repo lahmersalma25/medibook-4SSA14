@@ -10,6 +10,8 @@ public class RendezVous {
     @Id @GeneratedValue(strategy=GenerationType.IDENTITY)
     public Long id;
     public Long patientId;
+    /** Copié à la réservation : l'agenda s'affiche même si utilisateurs-service est arrêté. */
+    public String patientNom;
     public Long medecinId;
     public Long disponibiliteId;
     public LocalDate date;

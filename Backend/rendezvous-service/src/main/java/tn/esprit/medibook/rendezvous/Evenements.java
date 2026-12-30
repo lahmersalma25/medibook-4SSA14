@@ -1,6 +1,7 @@
 package tn.esprit.medibook.rendezvous;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.micrometer.core.instrument.*;
 import java.time.LocalDateTime;
 import java.util.UUID;
 import org.springframework.amqp.core.*;
@@ -24,6 +25,10 @@ interface Publications extends JpaRepository<Publication,String> {
     java.util.List<Publication> findTop50ByOrderByCreationAsc();
 }
 
+/**
+ * Outbox : l'événement est d'abord enregistré dans PostgreSQL, puis envoyé et supprimé une fois confirmé par RabbitMQ.
+ * Une panne du broker retarde donc l'événement sans le perdre.
+ */
 @Component
 @EnableScheduling
 class Evenements {
@@ -32,7 +37,13 @@ class Evenements {
     private final RabbitTemplate rabbit;
     private final ObjectMapper json;
 
+    /** Compteurs lus par Prometheus, créés à zéro pour que Grafana les affiche dès le démarrage. */
+    private static Counter compteur(String action) {
+        return Metrics.counter("medibook.rendezvous.evenements", "action", action);
+    }
+
     Evenements(Publications file, RabbitTemplate rabbit, ObjectMapper json) {
+        java.util.List.of("cree", "confirme", "annule", "termine").forEach(Evenements::compteur);
         this.file = file;
         this.rabbit = rabbit;
         this.json = json;
@@ -53,6 +64,7 @@ class Evenements {
                 r.patientId, r.date.atTime(r.heureDebut), r.statut, p.creation);
         p.contenu = json.valueToTree(message).toString();
         file.save(p);
+        compteur(action).increment();
     }
 
     @Scheduled(fixedDelayString="${rdv.delai:3000}", initialDelay=3000)

@@ -28,31 +28,38 @@ class ServicesDistants {
         try {
             return circuit.executeSupplier(action);
         } catch (FeignException e) {
-            if (e.status() == 404) throw new ResponseStatusException(NOT_FOUND);
-            if (e.status() == 409 || e.status() == 400) throw new ResponseStatusException(CONFLICT);
-            if (e.status() == 403) throw new ResponseStatusException(FORBIDDEN);
-            throw new ResponseStatusException(SERVICE_UNAVAILABLE, circuit.getName(), e);
+            if (e.status() == 404) throw new ResponseStatusException(NOT_FOUND, "Élément introuvable dans " + nom(circuit));
+            if (e.status() == 409 || e.status() == 400) throw new ResponseStatusException(CONFLICT, "Opération refusée par " + nom(circuit));
+            if (e.status() == 403) throw new ResponseStatusException(FORBIDDEN, "Accès refusé par " + nom(circuit));
+            throw indisponible(circuit, e);
         } catch (io.github.resilience4j.circuitbreaker.CallNotPermittedException e) {
-            throw new ResponseStatusException(SERVICE_UNAVAILABLE, circuit.getName(), e);
+            throw indisponible(circuit, e);
         }
     }
+    private static String nom(CircuitBreaker circuit) {
+        return circuit.getName() + "-service";
+    }
+    private static ResponseStatusException indisponible(CircuitBreaker circuit, Exception cause) {
+        return new ResponseStatusException(SERVICE_UNAVAILABLE, nom(circuit) + " est indisponible, réessayez dans quelques instants", cause);
+    }
 
-    Dto.Demande verifier(Dto.Demande d) {
-        if (d.patientId() == null) throw new ResponseStatusException(BAD_REQUEST);
+    /** Le patient doit être actif et le créneau libre ; médecin et horaires viennent toujours de medecins-service. */
+    Dto.Reservation verifier(Dto.Demande d) {
+        if (d.patientId() == null) throw new ResponseStatusException(BAD_REQUEST, "patientId est obligatoire pour un administrateur");
         var compte = appeler(comptes, () -> lecture.executeSupplier(() -> utilisateurs.lire(d.patientId())));
         if (!d.patientId().equals(compte.id()) || !compte.actif() || !"PATIENT".equals(compte.role()))
-            throw new ResponseStatusException(FORBIDDEN);
+            throw new ResponseStatusException(FORBIDDEN, "Ce compte n'est pas un patient actif");
         var c = appeler(creneaux, () -> lecture.executeSupplier(() -> medecins.verifier(d.disponibiliteId())));
         if (!d.disponibiliteId().equals(c.disponibiliteId()) || !c.medecinActif() || !c.reservable()
-                || !"LIBRE".equals(c.statut()) || d.medecinId()!=null && !d.medecinId().equals(c.medecinId()))
-            throw new ResponseStatusException(CONFLICT, "Créneau indisponible");
-        return new Dto.Demande(compte.id(), c.medecinId(), c.disponibiliteId(), c.date(),
-                c.heureDebut(), c.heureFin(), d.motif());
+                || !"LIBRE".equals(c.statut()))
+            throw new ResponseStatusException(CONFLICT, "Ce créneau n'est plus disponible");
+        return new Dto.Reservation(compte.id(), compte.prenom() + " " + compte.nom(), c.medecinId(), c.disponibiliteId(),
+                c.date(), c.heureDebut(), c.heureFin());
     }
 
     Long monProfil() {
         Long id = appeler(creneaux, () -> lecture.executeSupplier(medecins::moi)).id();
-        if (id == null) throw new ResponseStatusException(FORBIDDEN);
+        if (id == null) throw new ResponseStatusException(FORBIDDEN, "Aucun profil médecin pour ce compte");
         return id;
     }
 

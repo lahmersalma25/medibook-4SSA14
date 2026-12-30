@@ -1,6 +1,11 @@
 package tn.esprit.medibook.rendezvous;
 
 import feign.RequestInterceptor;
+import io.swagger.v3.oas.annotations.OpenAPIDefinition;
+import io.swagger.v3.oas.annotations.enums.SecuritySchemeType;
+import io.swagger.v3.oas.annotations.info.*;
+import io.swagger.v3.oas.annotations.security.*;
+import io.swagger.v3.oas.annotations.servers.Server;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.*;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -15,11 +20,18 @@ import java.util.Map;
 import static org.springframework.http.HttpStatus.*;
 
 @Configuration
+@OpenAPIDefinition(info = @Info(title = "MediBook - Rendez-vous Service", version = "1.0.0",
+        description = "Réservation, confirmation et annulation des rendez-vous de la plateforme MediBook (module AWD - ESPRIT).",
+        contact = @Contact(name = "Fatma Ben Tarjem")),
+        servers = @Server(url = "/", description = "Serveur courant (direct ou via l'API Gateway)"),
+        security = @SecurityRequirement(name = "jwt"))
+@SecurityScheme(name = "jwt", type = SecuritySchemeType.HTTP, scheme = "bearer", bearerFormat = "JWT")
 class SecurityConfig {
     @Bean SecurityFilterChain securite(HttpSecurity http) throws Exception {
         return http.csrf(csrf -> csrf.disable())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .authorizeHttpRequests(a -> a.requestMatchers("/actuator/health/**", "/error").permitAll()
+                .authorizeHttpRequests(a -> a.requestMatchers("/actuator/health/**", "/actuator/prometheus", "/v3/api-docs/**", "/swagger-ui/**",
+                                "/swagger-ui.html", "/error").permitAll()
                         .requestMatchers("/api/rendezvous/**").authenticated().anyRequest().denyAll())
                 .oauth2ResourceServer(o -> o.jwt(j -> {})).build();
     }

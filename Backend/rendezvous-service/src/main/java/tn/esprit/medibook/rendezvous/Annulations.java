@@ -2,7 +2,6 @@ package tn.esprit.medibook.rendezvous;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
-import java.time.LocalDateTime;
 import org.springframework.amqp.rabbit.annotation.*;
 import org.springframework.stereotype.Component;
 
@@ -33,9 +32,6 @@ class Annulations {
     void fermeture(org.springframework.amqp.core.Message message) throws IOException {
         var evt = json.readTree(message.getBody());
         if (!"PATIENT".equals(evt.path("role").asText())) return;
-        long patient = evt.path("utilisateurId").asLong();
-        depot.findAll().stream().filter(r -> r.patientId.equals(patient))
-                .filter(r -> r.date.atTime(r.heureDebut).isAfter(LocalDateTime.now()))
-                .forEach(r -> service.annulerSiActif(r.id, true));
+        service.annulerCeuxDuPatient(evt.path("utilisateurId").asLong());
     }
 }

@@ -23,5 +23,5 @@ record Demandeur(Long patient, Long medecin, boolean admin) {
         if (!admin && !r.patientId.equals(patient) && !r.medecinId.equals(medecin)) throw refuse();
     }
 
-    static ResponseStatusException refuse() { return new ResponseStatusException(FORBIDDEN); }
+    static ResponseStatusException refuse() { return new ResponseStatusException(FORBIDDEN, "Action interdite pour ce compte"); }
 }

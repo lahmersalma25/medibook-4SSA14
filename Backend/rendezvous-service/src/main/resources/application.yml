@@ -10,6 +10,14 @@ spring:
   rabbitmq:
     host: ${RABBITMQ_HOST:localhost}
     publisher-confirm-type: simple
+    listener:
+      simple:
+        retry:                    # medecins-service arrêté : réessais espacés, puis le message retourne dans la file
+          enabled: true
+          max-attempts: 5
+          initial-interval: 2s
+          multiplier: 2
+          max-interval: 20s
   cloud:
     openfeign:
       client:
@@ -34,7 +42,7 @@ spring:
       enabled: true
 rdv:
   token-url: ${KEYCLOAK_TOKEN_URL:http://localhost:8099/realms/medibook/protocol/openid-connect/token}
-  secret: ${RENDEZVOUS_CLIENT_SECRET}
+  secret: ${RENDEZVOUS_CLIENT_SECRET:medibook-rendezvous-secret}
 eureka:
   client:
     service-url:
@@ -43,4 +51,4 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info,metrics
+        include: health,info,metrics,prometheus
