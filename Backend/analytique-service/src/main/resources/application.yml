@@ -1,0 +1,43 @@
+server:
+  port: 8088
+spring:
+  application:
+    name: analytique-service
+  config:
+    import: optional:configserver:${CONFIG_SERVER_URL:http://localhost:8888}
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8099/realms/medibook}
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8099/realms/medibook/protocol/openid-connect/certs}
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    listener:
+      simple:
+        default-requeue-rejected: false   # après les essais, le message part dans analytique.dlq
+        retry:
+          enabled: true
+          max-attempts: 3
+          initial-interval: 1s
+          multiplier: 2
+  datasource:
+    url: ${DB_ANALYTIQUE_URL:jdbc:postgresql://localhost:5436/analytique_db}
+    username: ${DB_ANALYTIQUE_USER:analytique}
+    password: ${DB_ANALYTIQUE_PASSWORD:analytique}   # valeur de démonstration
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  mvc:
+    problemdetails:
+      enabled: true
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true

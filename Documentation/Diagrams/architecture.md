@@ -15,12 +15,14 @@ flowchart LR
         GW -->|lb://utilisateurs-service| USR["utilisateurs-service :8086<br/>Gestion des Utilisateurs"]
         GW -->|lb://rendezvous-service| RDV["rendezvous-service :8087"]
         GW -->|lb://dossiers-patients-service| DOS["dossiers-patients-service"]
+        GW -->|lb://analytique-service| ANA["analytique-service :8088<br/>Indicateurs et conseils"]
         GW -->|lb://notifications-service| NOT["notifications-service"]
 
         MED --- DBM[("PostgreSQL<br/>medecins_db")]
         USR --- DBU[("PostgreSQL<br/>utilisateurs_db")]
         RDV --- DBR[("PostgreSQL<br/>rendezvous_db")]
         DOS --- DBD[("MySQL<br/>medibook_dossiers_patients")]
+        ANA --- DBA[("PostgreSQL<br/>analytique_db")]
         NOT --- DBN[("base Notifications")]
 
         RDV -.->|OpenFeign : vérifier le compte patient| USR
@@ -37,6 +39,7 @@ flowchart LR
         MED ==>|medecin.* / disponibilite.*| MQ
         USR ==>|utilisateur.ferme| MQ
         MQ ==> NOT
+        MQ ==>|rendezvous.* / consultation.ajoutee| ANA
         MQ ==>|disponibilite.annulee / disponibilite.conflit / utilisateur.ferme| RDV
     end
 

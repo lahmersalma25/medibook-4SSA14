@@ -30,6 +30,13 @@ class RendezVousTest {
         mvc.perform(get(API)).andExpect(status().isUnauthorized());
     }
 
+    @Test void documentationLisibleSansJetonEtProtegeeParBearer() throws Exception {
+        mvc.perform(get("/v3/api-docs")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.components.securitySchemes.jwt.scheme").value("bearer"))
+                .andExpect(jsonPath("$.paths['/api/rendezvous'].post.responses['409'].content['application/problem+json']").exists())
+                .andExpect(jsonPath("$.paths['/api/rendezvous/{id}/statut'].patch.responses['403']").exists());
+    }
+
     @Test void reservationEtAnnulation() throws Exception {
         org.mockito.Mockito.when(distant.verifier(org.mockito.ArgumentMatchers.any()))
                 .thenAnswer(i -> i.getArgument(0));

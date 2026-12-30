@@ -29,3 +29,6 @@ services:
   rendezvous-service:
     environment:
       JAVA_TOOL_OPTIONS: "-Xmx160m -XX:+UseSerialGC"
+  analytique-service:
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xmx128m -XX:+UseSerialGC"

@@ -75,7 +75,7 @@ export const SCENARIOS: Scenario[] = [
       },
       {
         ou: 'Analytique', icone: 'bi-bar-chart', titre: 'Compter', asynchrone: true,
-        detail: "analytique-service (partie de l'équipe) doit brancher sa file sur cet exchange pour calculer ses indicateurs.",
+        detail: "analytique-service lit le message dans sa file analytique.evenements.queue et met à jour les indicateurs du tableau de bord de l'administrateur.",
         pourquoi: "Un nouveau service peut écouter ces messages sans changer une ligne du service dossiers.",
       },
     ],
@@ -112,6 +112,9 @@ export const SCENARIOS: Scenario[] = [
 export const BRIQUES: { nom: string; port: string; icone: string; role: string; sans: string }[] = [
   { nom: 'dossiers-patients-service', port: '8084 (interne)', icone: 'bi-folder2-open', role: 'Gère les dossiers médicaux, les consultations et le suivi des rendez-vous.', sans: 'plus de dossier médical ; les autres services continuent.' },
   { nom: 'medecins-service', port: '8081', icone: 'bi-person-badge', role: 'Gère les praticiens, les spécialités et les créneaux, dans sa base PostgreSQL.', sans: "plus de recherche de praticien, et aucune consultation ne peut être ajoutée (503)." },
+  { nom: 'rendezvous-service', port: '8087 (interne)', icone: 'bi-calendar-check', role: 'Gère la réservation et le statut des rendez-vous, dans sa base PostgreSQL.', sans: 'plus de réservation ; les dossiers et les praticiens restent consultables.' },
+  { nom: 'utilisateurs-service', port: '8086 (interne)', icone: 'bi-people', role: 'Gère les comptes et les rôles avec Keycloak, dans sa base PostgreSQL.', sans: "plus d'inscription ni de réservation, car le compte du patient ne peut pas être vérifié." },
+  { nom: 'analytique-service', port: '8088 (interne)', icone: 'bi-bar-chart', role: "Microservice partagé : compte les événements reçus et conseille l'administrateur.", sans: 'plus de tableau de bord. Les messages attendent dans la file et sont comptés au redémarrage.' },
   { nom: 'api-gateway', port: '8085', icone: 'bi-signpost-split', role: "Porte d'entrée unique des API : vérifie le jeton et dirige vers le bon service.", sans: "l'application ne peut plus appeler aucune API." },
   { nom: 'eureka-server', port: '8761', icone: 'bi-broadcast', role: 'Annuaire : chaque service y inscrit son nom et son adresse.', sans: 'il faudrait écrire les adresses en dur et les corriger à chaque changement.' },
   { nom: 'config-server', port: '8888', icone: 'bi-sliders', role: 'Donne au service sa configuration au démarrage. Aucun mot de passe dedans.', sans: 'le service dossiers refuse de démarrer.' },

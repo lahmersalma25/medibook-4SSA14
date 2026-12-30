@@ -19,7 +19,7 @@ class SecurityConfig {
     @Bean SecurityFilterChain securite(HttpSecurity http) throws Exception {
         return http.csrf(csrf -> csrf.disable())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .authorizeHttpRequests(a -> a.requestMatchers("/actuator/health/**", "/error").permitAll()
+                .authorizeHttpRequests(a -> a.requestMatchers("/actuator/health/**", "/error", "/v3/api-docs").permitAll()
                         .requestMatchers("/api/rendezvous/**").authenticated().anyRequest().denyAll())
                 .oauth2ResourceServer(o -> o.jwt(j -> {})).build();
     }

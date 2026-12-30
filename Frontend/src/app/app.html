@@ -1,5 +1,5 @@
 <a class="evitement" href="#contenu">Aller au contenu</a>
-<nav class="navbar navbar-expand-md navbar-dark bg-primary shadow-sm sticky-top d-print-none">
+<nav class="navbar navbar-expand-xl navbar-dark bg-primary shadow-sm sticky-top d-print-none">
   <div class="container">
     <a class="navbar-brand fw-bold d-flex align-items-center gap-2" routerLink="/">
       <i class="bi bi-heart-pulse-fill"></i> MediBook
@@ -28,6 +28,13 @@
             </a>
           </li>
         }
+        @if (auth.connecte()) {
+          <li class="nav-item">
+            <a class="nav-link" routerLink="/rendezvous" routerLinkActive="active" (click)="menuOuvert.set(false)">
+              <i class="bi bi-calendar-check me-1"></i>Rendez-vous
+            </a>
+          </li>
+        }
         @if (auth.role() === 'PATIENT') {
           <li class="nav-item">
             <a class="nav-link" routerLink="/patient/mon-dossier" routerLinkActive="active" (click)="menuOuvert.set(false)">
@@ -36,6 +43,11 @@
           </li>
         }
         @if (auth.admin()) {
+          <li class="nav-item">
+            <a class="nav-link" routerLink="/tableau-de-bord" routerLinkActive="active" (click)="menuOuvert.set(false)">
+              <i class="bi bi-bar-chart me-1"></i>Tableau de bord
+            </a>
+          </li>
           <li class="nav-item">
             <a class="nav-link" routerLink="/comptes" routerLinkActive="active" (click)="menuOuvert.set(false)">
               <i class="bi bi-people me-1"></i>Comptes
@@ -63,7 +75,7 @@
         <button type="button" class="btn btn-primary d-flex align-items-center gap-2 border-0"
                 (click)="menuUtilisateur.set(!menuUtilisateur())" [attr.aria-expanded]="menuUtilisateur()">
           <span class="avatar">{{ initiales() }}</span>
-          <span class="d-none d-lg-inline">{{ auth.nom() }}</span>
+          <span class="d-none d-xxl-inline text-nowrap">{{ auth.nom() }}</span>
           <i class="bi bi-chevron-down small"></i>
         </button>
         @if (menuUtilisateur()) {

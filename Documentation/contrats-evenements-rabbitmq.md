@@ -41,7 +41,7 @@ Traitement :
 |---|---|
 | Exchange (déclaré par mon service) | `medibook.dossiers.exchange` (topic, durable) |
 | Routing key | `consultation.ajoutee` |
-| Queue | à déclarer et lier par **analytique-service** (ex. `analytique.consultation-ajoutee.queue`) |
+| Queue | `analytique.evenements.queue`, déclarée et liée par **analytique-service** |
 | `message_id` | `eventId`, pour la déduplication côté consommateur |
 
 ```json

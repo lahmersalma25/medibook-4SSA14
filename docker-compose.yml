@@ -235,9 +235,51 @@ services:
       retries: 30
     restart: unless-stopped
 
-  # Autres microservices de l'équipe : à ajouter ici sur le même modèle
-  # (notifications-service, analytique-service),
-  # chacun avec SA propre base de données.
+  # ------------------------------------------------------------------ microservice partagé Analytique
+  postgres-analytique:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: analytique_db
+      POSTGRES_USER: analytique
+      POSTGRES_PASSWORD: ${DB_ANALYTIQUE_PASSWORD:-analytique}   # valeur de démonstration, à surcharger dans .env
+    ports:
+      - "127.0.0.1:5436:5432"
+    volumes:
+      - analytique_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U analytique -d analytique_db"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  analytique-service:
+    build: ./Backend/analytique-service
+    image: ${DOCKERHUB_USER:-medibook}/analytique-service:1.0.0
+    # aucun port publié : accessible seulement par la Gateway, rôle ADMIN
+    environment:
+      CONFIG_SERVER_URL: http://config-server:8888
+      EUREKA_URL: http://eureka-server:8761/eureka/
+      DB_ANALYTIQUE_URL: jdbc:postgresql://postgres-analytique:5432/analytique_db
+      DB_ANALYTIQUE_PASSWORD: ${DB_ANALYTIQUE_PASSWORD:-analytique}
+      RABBITMQ_HOST: rabbitmq
+      KEYCLOAK_ISSUER_URI: http://localhost:8099/realms/medibook
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8099/realms/medibook/protocol/openid-connect/certs
+    depends_on:
+      postgres-analytique:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      config-server:
+        condition: service_healthy
+      keycloak:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8088/actuator/health/readiness"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
 
   # ------------------------------------------------------------------ point d'entrée unique
   postgres-rendezvous:
@@ -322,3 +364,4 @@ volumes:
   dossiers_data:
   utilisateurs_data:
   rendezvous_data:
+  analytique_data:

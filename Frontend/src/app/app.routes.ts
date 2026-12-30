@@ -56,6 +56,18 @@ export const routes: Routes = [
     loadComponent: () => import('./utilisateurs/comptes.component').then((m) => m.ComptesComponent),
   },
   {
+    path: 'rendezvous', canActivate: [accesGuard], data: { roles: ['PATIENT', 'MEDECIN', 'ADMIN'] }, title: 'Rendez-vous - MediBook',
+    loadComponent: () => import('./rendezvous/liste-rendezvous.component').then((m) => m.ListeRendezVousComponent),
+  },
+  {
+    path: 'rendezvous/nouveau', canActivate: [accesGuard], data: { roles: ['PATIENT'] }, title: 'Prendre rendez-vous - MediBook',
+    loadComponent: () => import('./rendezvous/reservation.component').then((m) => m.ReservationComponent),
+  },
+  {
+    path: 'tableau-de-bord', canActivate: [accesGuard], data: { roles: ['ADMIN'] }, title: 'Tableau de bord - MediBook',
+    loadComponent: () => import('./analytique/tableau-de-bord.component').then((m) => m.TableauDeBordComponent),
+  },
+  {
     path: 'architecture', title: 'Comment ça marche - MediBook',
     loadComponent: () => import('./pages/architecture.component').then((m) => m.ArchitectureComponent),
   },

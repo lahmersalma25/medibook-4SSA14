@@ -49,8 +49,15 @@ resilience4j:
         minimum-number-of-calls: 5
         failure-rate-threshold: 50
         wait-duration-in-open-state: 15s
+      analytiqueCB:
+        sliding-window-size: 10
+        minimum-number-of-calls: 5
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 15s
   timelimiter:
     instances:
+      analytiqueCB:
+        timeout-duration: 8s
       rendezvousCB:
         timeout-duration: 18s
       medecinsCB:
@@ -73,6 +80,10 @@ springdoc:
         url: /dossiers-patients-service/v3/api-docs
       - name: utilisateurs-service
         url: /utilisateurs-service/v3/api-docs
+      - name: rendezvous-service
+        url: /rendezvous-service/v3/api-docs
+      - name: analytique-service
+        url: /analytique-service/v3/api-docs
 
 management:
   endpoints:

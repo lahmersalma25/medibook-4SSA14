@@ -99,6 +99,22 @@ for (const [login, email, nom, motif, statut] of [
   if (statut) await api(med, 'PATCH', `rendezvous/${rdv.id}/statut`, { statut });
 }
 
+// 5. Activité pour le tableau de bord : d'autres demandes, dont quelques annulations
+const connus = await api(admin, 'GET', 'rendezvous?taille=100');
+const activite = [
+  ['patient1', 'Trabelsi', 2, 'Bilan de santé'], ['patient2', 'Ben Salah', 3, 'Électrocardiogramme', true],
+  ['nour.gharbi@medibook.tn', 'Ben Salah', 5, 'Avis cardiologique'], ['yassine.mejri@medibook.tn', 'Ben Salah', 5, 'Suivi du traitement', true],
+  ['mariem.haddad@medibook.tn', 'Mansouri', 5, 'Contrôle annuel de la peau'], ['patient1', 'Ben Salah', 6, 'Épreuve d\'effort', true],
+  ['patient2', 'Trabelsi', 5, 'Mal de dos, suite'], ['nour.gharbi@medibook.tn', 'Chaabane', 6, 'Certificat médical']];
+for (const [login, nom, dans, motif, annule] of activite) {
+  if (connus.some((r) => r.motif === motif)) continue;
+  const libres = (await api(admin, 'GET', `medecins/${medecin(nom)}/disponibilites?du=${jour(dans)}&au=${jour(dans + 7)}`)).filter((c) => c.statut === 'LIBRE');
+  if (!libres.length) continue;
+  const tok = await jeton(login);
+  const r = await api(tok, 'POST', 'rendezvous', { disponibiliteId: libres[Math.min(dans, libres.length - 1)].id, motif });
+  if (annule) await api(tok, 'PATCH', `rendezvous/${r.id}/statut`, { statut: 'ANNULE' });
+}
+
 const liste = await api(med, 'GET', 'dossiers-patients');
 console.log(`Comptes : ${(await comptes()).length}, médecins : ${tous.length}, dossiers : ${liste.length}, consultations : ${
   liste.reduce((n, d) => n + d.consultations.length, 0)}, rendez-vous : ${(await api(admin, 'GET', 'rendezvous?taille=100')).length}`);

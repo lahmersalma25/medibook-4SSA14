@@ -14,7 +14,7 @@ domaine métier, chacun avec sa propre base de données.
 | Salma Lahmer | **Médecins et Disponibilités (`medecins-service`)** — implémenté dans ce dépôt |
 | Fatma Ben Tarjem | [Rendez-vous (`rendezvous-service`)](Documentation/rendezvous-service.md) |
 | Hiba Ghrandi | **Gestion des Dossiers Patients (`dossiers-patients-service`)** — implémenté dans ce dépôt |
-| Collectif | Analytique et aide à la décision (technologie avancée), infrastructure |
+| Collectif | [Analytique et aide à la décision (`analytique-service`)](Documentation/analytique-service.md), infrastructure |
 
 ## Architecture
 
@@ -40,6 +40,8 @@ du microservice Utilisateurs : [Documentation/utilisateurs-service.md](Documenta
 | Traces | Zipkin 3 (Micrometer Tracing) | 9411 |
 | medecins-service | Spring Boot 3.5, Java 17, PostgreSQL 16, Flyway, OpenFeign, AMQP | 8081 |
 | dossiers-patients-service | Spring Boot 3.5, Java 17, MySQL 8.4, OpenFeign, AMQP | 8084 (interne, via la Gateway) |
+| rendezvous-service | Spring Boot 3.5, Java 17, PostgreSQL 16, Flyway, OpenFeign, AMQP | 8087 (interne, via la Gateway) |
+| analytique-service | Spring Boot 3.5, Java 17, PostgreSQL 16, Flyway, AMQP | 8088 (interne, via la Gateway) |
 | utilisateurs-service | Spring Boot 3.5, Java 17, PostgreSQL 16, Flyway, API d'administration Keycloak, AMQP | 8086 (interne, via la Gateway) |
 
 ## Structure du dépôt
@@ -50,6 +52,8 @@ MediBook/
 │   ├── medecins-service/      microservice Médecins et Disponibilités
 │   ├── dossiers-patients-service/  microservice Dossiers patients
 │   ├── utilisateurs-service/  microservice Gestion des Utilisateurs
+│   ├── rendezvous-service/    microservice Rendez-vous
+│   ├── analytique-service/    microservice partagé : indicateurs et conseils
 │   ├── api-gateway/           point d'entrée unique
 │   ├── eureka-server/         annuaire des services
 │   └── config-server/         configuration centralisée (config/*.yml)
@@ -140,9 +144,11 @@ d'un Keycloak sur `localhost:8099` (realm `medibook`).
 ```bash
 cd Backend/medecins-service && mvn test   # 28 tests : PostgreSQL et broker AMQP embarqués, WireMock
 cd Backend/dossiers-patients-service && mvn test   # 47 tests : H2, faux serveur HTTP, sécurité, messages
-cd Backend/api-gateway      && mvn test   # 18 tests : sécurité, repli, rate limiting
+cd Backend/api-gateway      && mvn test   # 20 tests : sécurité, repli, rate limiting
+cd Backend/rendezvous-service && mvn test   # 6 tests
+cd Backend/analytique-service && mvn test   # 5 tests
 cd Backend/utilisateurs-service && mvn test   # 10 tests : règles métier, droits, contrat JSON, Swagger
-cd Frontend                 && npm test -- --watch=false   # 32 tests
+cd Frontend                 && npm test -- --watch=false   # 37 tests
 ```
 
 ### Intégration continue

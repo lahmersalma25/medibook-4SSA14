@@ -75,3 +75,9 @@ Le service déclare ses propres files et traite chaque message de façon idempot
 Sur `medibook.medecins.exchange`, `disponibilite.annulee` ou `disponibilite.conflit`
 entraîne l'annulation du rendez-vous concerné. Sur `medibook.utilisateurs.exchange`,
 `utilisateur.ferme` entraîne l'annulation des rendez-vous à venir du patient.
+
+## Documentation OpenAPI et front-end
+
+La documentation est lisible par la Gateway : <http://localhost:8085/swagger-ui.html>, puis
+« rendezvous-service ». Dans Angular, `/rendezvous` affiche les rendez-vous selon le rôle et
+`/rendezvous/nouveau` permet au patient de réserver un créneau libre.

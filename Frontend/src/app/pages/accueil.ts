@@ -14,7 +14,7 @@ import { AuthService } from '../core/auth';
           <div class="actions">
             <a class="bouton" routerLink="/medecins">Rechercher un praticien</a>
             @if (auth.role() === 'MEDECIN') { <a class="bouton secondaire" routerLink="/medecin/dossiers">Dossiers patients</a> }
-            @if (auth.role() === 'PATIENT') { <a class="bouton secondaire" routerLink="/patient/mon-dossier">Mon dossier médical</a> }
+            @if (auth.role() === 'PATIENT') { <a class="bouton secondaire" routerLink="/rendezvous/nouveau">Prendre rendez-vous</a> <a class="bouton secondaire" routerLink="/patient/mon-dossier">Mon dossier médical</a> }
           </div>
         } @else {
           <div class="actions">

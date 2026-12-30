@@ -59,8 +59,23 @@ public class RoutesConfig {
                         .filters(f -> f.circuitBreaker(cb -> cb.setName("rendezvousCB")
                                 .setFallbackUri("forward:/fallback/rendezvous-service")))
                         .uri("lb://rendezvous-service"))
+                .route("rendezvous-service-docs", r -> r
+                        .path("/rendezvous-service/v3/api-docs")
+                        .filters(f -> f.rewritePath("/rendezvous-service/(?<chemin>.*)", "/${chemin}"))
+                        .uri("lb://rendezvous-service"))
+                // ---- microservice partagé : indicateurs et aide à la décision
+                .route("analytique-service", r -> r
+                        .path("/api/analytique/**")
+                        .filters(f -> f
+                                .requestRateLimiter(rl -> rl.setRateLimiter(rateLimiter).setKeyResolver(keyResolver))
+                                .circuitBreaker(cb -> cb.setName("analytiqueCB").setFallbackUri("forward:/fallback/analytique-service"))
+                                .retry(retry -> retry.setRetries(2).setMethods(HttpMethod.GET)))
+                        .uri("lb://analytique-service"))
+                .route("analytique-service-docs", r -> r
+                        .path("/analytique-service/v3/api-docs")
+                        .filters(f -> f.rewritePath("/analytique-service/(?<chemin>.*)", "/${chemin}"))
+                        .uri("lb://analytique-service"))
                 .route("notifications-service", r -> r.path("/api/notifications/**").uri("lb://notifications-service"))
-                .route("analytique-service", r -> r.path("/api/analytique/**").uri("lb://analytique-service"))
                 .build();
     }
 }

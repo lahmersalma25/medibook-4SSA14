@@ -62,6 +62,8 @@ public class SecurityConfig {
                         .pathMatchers(HttpMethod.POST, "/api/utilisateurs/**").hasRole("ADMIN")
                         .pathMatchers(HttpMethod.PATCH, "/api/utilisateurs/**").hasRole("ADMIN")
                         .pathMatchers(HttpMethod.DELETE, "/api/utilisateurs/**").hasRole("ADMIN")
+                        // ---- analytique : chiffres agrégés, réservés à l'administrateur
+                        .pathMatchers("/api/analytique/**").hasRole("ADMIN")
                         .anyExchange().authenticated())
                 .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtConverter())))
                 .build();
