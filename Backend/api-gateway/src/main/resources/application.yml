@@ -96,6 +96,8 @@ management:
   endpoint:
     health:
       show-details: always
+      probes:
+        enabled: true               # /actuator/health/liveness : contrôle de santé de Docker
     gateway:
       access: read-only
   tracing:

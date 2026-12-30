@@ -17,6 +17,33 @@ export interface Scenario {
 
 export const SCENARIOS: Scenario[] = [
   {
+    titre: 'Réserver un créneau',
+    icone: 'bi-calendar-plus',
+    resume: 'Un patient choisit un créneau libre. Trois microservices répondent avant la confirmation, puis RabbitMQ prévient les autres.',
+    etapes: [
+      {
+        ou: 'Gateway', icone: 'bi-signpost-split', titre: 'La demande arrive',
+        detail: "Angular envoie le numéro du créneau et le motif. La Gateway vérifie le jeton et transmet à rendezvous-service.",
+        pourquoi: "Le numéro du patient vient du jeton : personne ne peut réserver au nom d'un autre.",
+      },
+      {
+        ou: 'OpenFeign', icone: 'bi-telephone', titre: 'Vérifier le compte et le créneau',
+        detail: "rendezvous-service demande à utilisateurs-service si le compte est actif, puis à medecins-service si le créneau est libre.",
+        pourquoi: "Il faut les deux réponses pour accepter. Si un service ne répond pas, la demande est refusée avec un message clair (503).",
+      },
+      {
+        ou: 'PostgreSQL', icone: 'bi-database', titre: 'Une seule réservation gagne',
+        detail: "Un index unique interdit deux rendez-vous actifs sur le même créneau. La deuxième demande reçoit 409.",
+        pourquoi: "Deux patients peuvent cliquer au même instant : seule la base peut les départager à coup sûr.",
+      },
+      {
+        ou: 'RabbitMQ', icone: 'bi-envelope-paper', titre: 'Annoncer « rendez-vous créé »', asynchrone: true,
+        detail: "Le message est d'abord enregistré avec le rendez-vous, puis envoyé dans medibook.rendezvous.exchange.",
+        pourquoi: "Si RabbitMQ est arrêté, le message reste dans la base et part à son retour : rien n'est perdu.",
+      },
+    ],
+  },
+  {
     titre: 'Lire un dossier',
     icone: 'bi-eye',
     resume: 'Un patient ouvre « Mon dossier ». La réponse doit arriver tout de suite : tout est synchrone.',
@@ -75,7 +102,7 @@ export const SCENARIOS: Scenario[] = [
       },
       {
         ou: 'Analytique', icone: 'bi-bar-chart', titre: 'Compter', asynchrone: true,
-        detail: "analytique-service (partie de l'équipe) doit brancher sa file sur cet exchange pour calculer ses indicateurs.",
+        detail: "analytique-service lit le message dans sa file et met à jour sa propre base. La page Statistiques interroge ensuite cette base avec GraphQL.",
         pourquoi: "Un nouveau service peut écouter ces messages sans changer une ligne du service dossiers.",
       },
     ],
@@ -111,12 +138,15 @@ export const SCENARIOS: Scenario[] = [
 
 export const BRIQUES: { nom: string; port: string; icone: string; role: string; sans: string }[] = [
   { nom: 'dossiers-patients-service', port: '8084 (interne)', icone: 'bi-folder2-open', role: 'Gère les dossiers médicaux, les consultations et le suivi des rendez-vous.', sans: 'plus de dossier médical ; les autres services continuent.' },
+  { nom: 'utilisateurs-service', port: '8086 (interne)', icone: 'bi-people', role: 'Gère les comptes et leurs rôles, avec Keycloak pour les mots de passe.', sans: "plus d'inscription, et les réservations sont refusées car le compte du patient n'est plus vérifiable." },
+  { nom: 'rendezvous-service', port: '8087 (interne)', icone: 'bi-calendar-check', role: 'Gère les demandes de rendez-vous, de la réservation à la fin de la consultation.', sans: 'plus de réservation ; la recherche de praticien et les dossiers continuent.' },
+  { nom: 'analytique-service', port: '8088 (interne)', icone: 'bi-bar-chart', role: 'Calcule les statistiques et les actions conseillées. Répond en GraphQL.', sans: 'plus de statistiques ; aucun autre service ne le remarque, et les messages attendent son retour.' },
   { nom: 'medecins-service', port: '8081', icone: 'bi-person-badge', role: 'Gère les praticiens, les spécialités et les créneaux, dans sa base PostgreSQL.', sans: "plus de recherche de praticien, et aucune consultation ne peut être ajoutée (503)." },
   { nom: 'api-gateway', port: '8085', icone: 'bi-signpost-split', role: "Porte d'entrée unique des API : vérifie le jeton et dirige vers le bon service.", sans: "l'application ne peut plus appeler aucune API." },
   { nom: 'eureka-server', port: '8761', icone: 'bi-broadcast', role: 'Annuaire : chaque service y inscrit son nom et son adresse.', sans: 'il faudrait écrire les adresses en dur et les corriger à chaque changement.' },
   { nom: 'config-server', port: '8888', icone: 'bi-sliders', role: 'Donne au service sa configuration au démarrage. Aucun mot de passe dedans.', sans: 'le service dossiers refuse de démarrer.' },
   { nom: 'Keycloak', port: '8099', icone: 'bi-key', role: 'Gère les comptes, les rôles et les jetons JWT.', sans: 'chaque service devrait gérer lui-même les mots de passe.' },
   { nom: 'RabbitMQ', port: '5672 / 15672', icone: 'bi-envelope-paper', role: 'Transporte et garde les messages entre les services.', sans: 'les services devraient tous être allumés en même temps pour se prévenir.' },
-  { nom: 'MySQL', port: '3307', icone: 'bi-database', role: 'Base propre au service dossiers patients.', sans: 'rien ne serait conservé.' },
+  { nom: 'MySQL', port: '3307', icone: 'bi-database', role: 'Base propre au service dossiers patients. Les quatre autres services ont chacun leur base PostgreSQL.', sans: 'rien ne serait conservé.' },
   { nom: 'Frontend (Angular + Nginx)', port: '4200', icone: 'bi-window', role: "Affiche l'interface. Elle n'appelle que la Gateway et Keycloak.", sans: 'on ne pourrait utiliser les API que par Swagger ou Postman.' },
 ];

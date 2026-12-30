@@ -2,9 +2,9 @@
 FROM node:24-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci --no-audit --no-fund
 COPY . .
-RUN npm run build
+# node_modules est supprimé dans la même étape : 400 Mo de moins dans le cache Docker
+RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund && npm run build && rm -rf node_modules
 
 # ---- Étape 2 : Nginx sert l'application (les appels API vont directement à la Gateway)
 FROM nginx:1.27-alpine

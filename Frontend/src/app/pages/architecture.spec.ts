@@ -8,15 +8,15 @@ describe('ArchitectureComponent', () => {
     const c = fixture.componentInstance;
     await fixture.whenStable();
     const texte = () => (fixture.nativeElement as HTMLElement).textContent;
-    expect(texte()).toContain('Étape 1 sur 5');
+    expect(texte()).toContain('Étape 1 sur 4');
 
     c.etape.set(1);
     await fixture.whenStable();
-    expect(texte()).toContain("2. Porte d'entrée unique");
+    expect(texte()).toContain("2. Vérifier le compte et le créneau");
 
-    c.choisir(2);
+    c.choisir(1);
     await fixture.whenStable();
-    expect(texte()).toContain('Étape 1 sur 4');
+    expect(texte()).toContain('Étape 1 sur 5');
   });
 });
 

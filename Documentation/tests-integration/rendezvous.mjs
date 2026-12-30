@@ -74,8 +74,10 @@ if (process.argv.includes('--suivi')) {
   const dossier = (await api(med,'GET','dossiers-patients/patient/501')).data;
   const debut = new Date(Date.now() + 90000);
   const fin = new Date(+debut + 6*60000);
-  const heure = d => d.toISOString().slice(11,19);
-  const c = (await api(med,'POST',chemin,{date:debut.toISOString().slice(0,10),
+  // Les services tournent à l'heure de Tunis (TZ dans docker-compose.yml), quel que soit le fuseau de ce poste
+  const local = d => d.toLocaleString('sv-SE', { timeZone: 'Africa/Tunis' });
+  const heure = d => local(d).slice(11,19);
+  const c = (await api(med,'POST',chemin,{date:local(debut).slice(0,10),
     heureDebut:heure(debut),heureFin:heure(fin)},[200,201])).data;
   const consultation = (await reserver(c.id)).data;
   await changer(consultation.id,'CONFIRME');
