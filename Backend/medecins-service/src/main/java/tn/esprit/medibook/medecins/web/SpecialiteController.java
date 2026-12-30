@@ -51,6 +51,8 @@ public class SpecialiteController {
     @PutMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Modifier une spécialité (ADMIN)")
+    @ApiResponse(responseCode = "200", description = "Spécialité modifiée")
+    @ApiResponse(responseCode = "409", description = "Libellé déjà utilisé")
     public SpecialiteResponse modifier(@PathVariable Long id, @Valid @RequestBody SpecialiteRequest req) {
         return specialiteService.modifier(id, req);
     }

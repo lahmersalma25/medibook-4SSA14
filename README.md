@@ -137,7 +137,7 @@ d'un Keycloak sur `localhost:8099` (realm `medibook`).
 ### Tests
 
 ```bash
-cd Backend/medecins-service && mvn test   # 27 tests : PostgreSQL et broker AMQP embarqués, WireMock
+cd Backend/medecins-service && mvn test   # 28 tests : PostgreSQL et broker AMQP embarqués, WireMock
 cd Backend/dossiers-patients-service && mvn test   # 47 tests : H2, faux serveur HTTP, sécurité, messages
 cd Backend/api-gateway      && mvn test   # 18 tests : sécurité, repli, rate limiting
 cd Backend/utilisateurs-service && mvn test   # 10 tests : règles métier, droits, contrat JSON, Swagger
