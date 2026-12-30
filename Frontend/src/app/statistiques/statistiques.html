@@ -1,0 +1,144 @@
+<div class="bandeau d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+  <div>
+    <h1 class="h3 mb-1"><i class="bi bi-bar-chart me-2"></i>{{ auth.admin() ? 'Statistiques' : 'Mes statistiques' }}</h1>
+    <div class="sous-titre">Activité, affluence et actions conseillées</div>
+  </div>
+  @if (auth.admin()) {
+    <button type="button" class="btn btn-light" [disabled]="occupe()" (click)="reprendre()"
+            title="Relit les rendez-vous déjà enregistrés, utile au premier démarrage"><i class="bi bi-arrow-repeat me-1"></i>Reprendre l'historique</button>
+  }
+</div>
+
+<div class="d-flex flex-wrap gap-2 mb-4">
+  <select class="form-select w-auto" aria-label="Période" [ngModel]="periode()" (ngModelChange)="choisirPeriode($event)">
+    @for (p of periodes; track p.cle) { <option [value]="p.cle">{{ p.libelle }}</option> }
+  </select>
+  @if (auth.admin()) {
+    <select class="form-select w-auto" aria-label="Praticien" [ngModel]="medecinId()" (ngModelChange)="choisirMedecin($event)">
+      <option value="">Tous les praticiens</option>
+      @for (m of noms.medecins(); track m.id) { <option [value]="m.id">Dr {{ m.prenom }} {{ m.nom }}</option> }
+    </select>
+  }
+  <button type="button" class="btn btn-outline-primary" (click)="charger()"><i class="bi bi-arrow-clockwise me-1"></i>Actualiser</button>
+  <button type="button" class="btn btn-outline-primary ms-sm-auto" [attr.aria-pressed]="enTableau()" (click)="enTableau.set(!enTableau())">
+    <i class="bi me-1" [class]="enTableau() ? 'bi-bar-chart' : 'bi-table'"></i>{{ enTableau() ? 'Voir les graphiques' : 'Voir les chiffres' }}
+  </button>
+</div>
+
+@if (erreur(); as e) {
+  <div class="alert alert-danger d-flex flex-wrap justify-content-between align-items-center gap-2" role="alert">
+    {{ e }} <button type="button" class="btn btn-sm btn-outline-danger" (click)="charger()">Réessayer</button>
+  </div>
+}
+@if (tableau(); as t) {
+  <dl class="chiffres mb-4">
+    <div><dt>Rendez-vous</dt><dd>{{ t.totaux.rendezVous }}</dd></div>
+    <div><dt>En attente de réponse</dt><dd>{{ t.totaux.enAttente }}</dd></div>
+    <div><dt>Terminés</dt><dd>{{ t.totaux.termines }}</dd></div>
+    <div><dt>Annulés ou refusés</dt><dd>{{ t.totaux.tauxAnnulation | percent: '1.0-0' }}</dd></div>
+    <div><dt>Consultations enregistrées</dt><dd>{{ t.totaux.consultations }}</dd></div>
+  </dl>
+
+  <section class="card border-0 shadow-sm mb-4" aria-labelledby="titre-actions">
+    <div class="card-body">
+      <h2 id="titre-actions" class="h5">Actions conseillées</h2>
+      <ul class="actions">
+        @for (r of t.recommandations; track $index) {
+          <li>
+            <i class="bi fs-5" [class]="priorites[r.priorite].icone + ' ' + priorites[r.priorite].classe" aria-hidden="true"></i>
+            <div>
+              <div><strong>{{ priorites[r.priorite].libelle }} :</strong> {{ r.constat }}@if (r.praticien) { ({{ r.praticien.nom }}) }</div>
+              <div class="small text-secondary">{{ r.conseil }}</div>
+            </div>
+          </li>
+        } @empty { <li class="text-secondary">Rien à signaler sur cette période.</li> }
+      </ul>
+    </div>
+  </section>
+
+  <section class="card border-0 shadow-sm mb-4" aria-labelledby="titre-jours">
+    <div class="card-body">
+      <div class="d-flex flex-wrap justify-content-between gap-2 mb-3">
+        <h2 id="titre-jours" class="h5 mb-0">Rendez-vous par jour</h2>
+        <div class="legende"><span class="maintenus">Maintenus</span><span class="perdus">Annulés ou refusés</span></div>
+      </div>
+      @if (t.totaux.rendezVous === 0) {
+        <p class="text-secondary mb-0">Aucun rendez-vous sur cette période.</p>
+      } @else if (enTableau()) {
+        <div class="table-responsive defile">
+          <table class="table table-sm mb-0">
+            <thead><tr><th>Jour</th><th class="text-end">Maintenus</th><th class="text-end">Annulés ou refusés</th></tr></thead>
+            <tbody>
+              @for (j of jours(); track j.jour) {
+                @if (j.maintenus + j.perdus) { <tr><td>{{ j.jour | date: 'EEEE d MMMM' }}</td><td class="text-end">{{ j.maintenus }}</td><td class="text-end">{{ j.perdus }}</td></tr> }
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <div class="graphique" role="img" aria-label="Rendez-vous par jour ; le bouton Voir les chiffres affiche les valeurs">
+          <div class="axe">@for (g of graduations(); track g) { <span>{{ g }}</span> }</div>
+          <div class="trace" (mouseleave)="survol.set(null)">
+            @for (j of jours(); track j.jour; let i = $index) {
+              <div class="colonne" [class.actif]="survol() === i" [class.present]="j.jour === aujourdhui" (mouseenter)="survol.set(i)" (click)="survol.set(i)">
+                @if (j.perdus) { <span class="perdus" [style.height.%]="(j.perdus / maximum()) * 100"></span> }
+                @if (j.maintenus) { <span class="maintenus" [style.height.%]="(j.maintenus / maximum()) * 100"></span> }
+              </div>
+            }
+            @if (bulle(); as b) {
+              <div class="bulle" [style.left.%]="b.gauche" [style.transform]="'translateX(-' + b.gauche + '%)'">
+                <strong>{{ b.jour | date: 'EEEE d MMMM' }}</strong>
+                <div>{{ b.maintenus }} maintenu{{ b.maintenus > 1 ? 's' : '' }}</div>
+                <div>{{ b.perdus }} annulé{{ b.perdus > 1 ? 's' : '' }} ou refusé{{ b.perdus > 1 ? 's' : '' }}</div>
+              </div>
+            }
+          </div>
+          <div class="dates">@for (r of reperes(); track r.i) { <span>{{ r.jour | date: 'd MMM' }}</span> }</div>
+        </div>
+      }
+    </div>
+  </section>
+
+  <div class="row g-4">
+    @if (t.parMedecin; as medecins) {
+      <section class="col-lg-6" aria-labelledby="titre-medecins">
+        <div class="card border-0 shadow-sm h-100"><div class="card-body">
+          <h2 id="titre-medecins" class="h5 mb-3">Rendez-vous par praticien</h2>
+          @if (enTableau()) {
+            <div class="table-responsive"><table class="table table-sm mb-0">
+              <thead><tr><th>Praticien</th><th class="text-end">Total</th><th class="text-end">Terminés</th><th class="text-end">Annulés ou refusés</th></tr></thead>
+              <tbody>@for (m of medecins; track m.praticien.id) {
+                <tr><td>{{ m.praticien.nom }}</td><td class="text-end">{{ m.rendezVous }}</td><td class="text-end">{{ m.termines }}</td><td class="text-end">{{ m.tauxAnnulation | percent: '1.0-0' }}</td></tr>
+              }</tbody>
+            </table></div>
+          } @else {
+            <ul class="barres">
+              @for (m of medecins; track m.praticien.id) {
+                <li [title]="m.termines + ' terminés, ' + m.perdus + ' annulés ou refusés'">
+                  <div>{{ m.praticien.nom }} <span class="small text-secondary">{{ m.praticien.specialite }}</span></div>
+                  <div class="barre"><span [style.width.%]="(m.rendezVous / plusActif()) * 88"></span>{{ m.rendezVous }}</div>
+                </li>
+              } @empty { <li class="text-secondary">Aucun rendez-vous sur cette période.</li> }
+            </ul>
+          }
+        </div></div>
+      </section>
+    }
+    <section [class]="t.parMedecin ? 'col-lg-6' : 'col-12'" aria-labelledby="titre-affluence">
+      <div class="card border-0 shadow-sm h-100"><div class="card-body">
+        <h2 id="titre-affluence" class="h5 mb-3">Heures les plus demandées</h2>
+        @if (affluence(); as a) {
+          <div class="table-responsive">
+            <table class="affluence">
+              <thead><tr><th><span class="visually-hidden">Jour</span></th>@for (h of a.heures; track h) { <th scope="col">{{ h }} h</th> }</tr></thead>
+              <tbody>@for (l of a.lignes; track l.nom) {
+                <tr><th scope="row">{{ l.nom }}</th>@for (c of l.cases; track c.heure) { <td [class]="'niveau-' + c.niveau">{{ c.n || '' }}</td> }</tr>
+              }</tbody>
+            </table>
+          </div>
+          <p class="small text-secondary mt-2 mb-0">Nombre de demandes, couleur plus marquée quand la tranche est chargée.</p>
+        } @else { <p class="text-secondary mb-0">Aucun rendez-vous sur cette période.</p> }
+      </div></div>
+    </section>
+  </div>
+} @else if (!erreur()) { <app-chargement texte="Calcul des indicateurs…" /> }

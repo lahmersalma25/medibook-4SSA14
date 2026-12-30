@@ -1,0 +1,59 @@
+/* Couleurs validées (daltonisme et contraste) sur les surfaces claire et sombre de MediBook */
+:host {
+  display: block;
+  --maintenus: #257de0; --perdus: #f47230; --grille: #e7e7e7; --base: #c2c2c2;
+  --n1: #cce3fd; --n2: #84b9f3; --n3: #338ced; --n4: #1b64be; --n5: #0e3d7e;
+  --t1: #191919; --t2: #191919; --t3: #0b0b0b; --t4: #fff; --t5: #fff;
+}
+:host-context([data-bs-theme='dark']) {
+  --maintenus: #338ced; --perdus: #e76624; --grille: #303a45; --base: #4a5663;
+  --n1: #0e3d7e; --n2: #1757ac; --n3: #2370cd; --n4: #519ced; --n5: #9dc8f7;
+  --t1: #fff; --t2: #fff; --t3: #fff; --t4: #0b0b0b; --t5: #0b0b0b;
+}
+ul { list-style: none; margin: 0; padding: 0; }
+
+.chiffres { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: 1rem 1.5rem; }
+.chiffres dt { font-weight: 400; font-size: .875rem; color: var(--bs-secondary-color); }
+.chiffres dd { margin: 0; font-size: 1.9rem; font-weight: 700; line-height: 1.2; }
+
+.actions li { display: flex; gap: .75rem; padding: .6rem 0; }
+.actions li + li { border-top: 1px solid var(--grille); }
+
+.legende { display: flex; flex-wrap: wrap; gap: 1rem; font-size: .875rem; color: var(--bs-secondary-color); }
+.legende span::before { content: ''; display: inline-block; width: .7rem; height: .7rem; border-radius: 2px; margin-right: .4rem; }
+.legende .maintenus::before { background: var(--maintenus); }
+.legende .perdus::before { background: var(--perdus); }
+
+.graphique { display: grid; grid-template-columns: auto 1fr; gap: .4rem .6rem; font-size: .8rem; color: var(--bs-secondary-color); }
+.axe { display: flex; flex-direction: column; justify-content: space-between; text-align: right; margin: -.6em 0; }
+.trace {
+  position: relative; height: 13rem; display: flex; border-bottom: 1px solid var(--base);
+  background: linear-gradient(var(--grille), var(--grille)) 0 0 / 100% 1px no-repeat, linear-gradient(var(--grille), var(--grille)) 0 50% / 100% 1px no-repeat;
+}
+.colonne { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 2px; padding: 0 1px; }
+.colonne.actif { background: color-mix(in srgb, var(--bs-body-color) 8%, transparent); }
+.colonne.present { box-shadow: inset 0 -3px 0 var(--bs-body-color); }
+.colonne span { width: 100%; max-width: 24px; }
+.colonne span:first-child { border-radius: 4px 4px 0 0; }
+.colonne .maintenus, .barre span { background: var(--maintenus); }
+.colonne .perdus { background: var(--perdus); }
+.dates { grid-column: 2; display: flex; justify-content: space-between; }
+.bulle {
+  position: absolute; top: 0; z-index: 2; pointer-events: none; white-space: nowrap; padding: .5rem .75rem; border-radius: .5rem;
+  background: var(--mb-surface); color: var(--bs-body-color); box-shadow: 0 .25rem 1rem rgba(0, 0, 0, .25);
+}
+.defile { max-height: 20rem; overflow-y: auto; }
+
+.barres li + li { margin-top: 1rem; }
+.barre { display: flex; align-items: center; gap: .5rem; font-weight: 600; }
+.barre span { height: 14px; border-radius: 0 4px 4px 0; }
+
+.affluence { width: 100%; border-collapse: separate; border-spacing: 2px; text-align: center; font-size: .85rem; }
+.affluence th { font-weight: 400; color: var(--bs-secondary-color); }
+.affluence tbody th { text-align: left; padding-right: .5rem; }
+.affluence td { height: 2.1rem; min-width: 2.1rem; border-radius: 4px; background: var(--grille); }
+.affluence .niveau-1 { background: var(--n1); color: var(--t1); }
+.affluence .niveau-2 { background: var(--n2); color: var(--t2); }
+.affluence .niveau-3 { background: var(--n3); color: var(--t3); }
+.affluence .niveau-4 { background: var(--n4); color: var(--t4); }
+.affluence .niveau-5 { background: var(--n5); color: var(--t5); }

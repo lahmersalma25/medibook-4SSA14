@@ -95,6 +95,21 @@ class MedecinsApiIntegrationTest extends IntegrationTest {
                 .andExpect(jsonPath("$.paths['/api/disponibilites/{id}/statut'].patch").exists());
     }
 
+    @Test
+    @DisplayName("OpenAPI : chaque endpoint documente son succès, le 401, le 403 et le format des erreurs")
+    void codesDeRetourDocumentes() throws Exception {
+        JsonNode contrat = json.readTree(mvc.perform(get("/v3/api-docs")).andReturn().getResponse().getContentAsByteArray());
+        assertThat(contrat.at("/components/schemas/ProblemDetail/properties").has("detail")).isTrue();
+        contrat.get("paths").properties().forEach(chemin -> chemin.getValue().properties().forEach(operation -> {
+            String nom = operation.getKey() + " " + chemin.getKey();
+            JsonNode reponses = operation.getValue().get("responses");
+            assertThat(reponses.properties()).as(nom).anyMatch(r -> r.getKey().startsWith("2"));
+            assertThat(reponses.has("401")).as(nom).isTrue();
+            assertThat(reponses.has("403") || operation.getKey().equals("get")).as(nom).isTrue();
+            assertThat(reponses.get("401").get("content").has("application/problem+json")).as(nom).isTrue();
+        }));
+    }
+
     // ------------------------------------------------------------------ médecins
 
     @Test
@@ -124,7 +139,7 @@ class MedecinsApiIntegrationTest extends IntegrationTest {
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.type").value("https://medibook.tn/problemes/ressource-introuvable"));
 
-        verify(rabbitTemplate).convertAndSend(eq(RabbitConfig.EXCHANGE_MEDECINS), eq("medecin.cree"),
+        verify(rabbitTemplate, timeout(5000)).convertAndSend(eq(RabbitConfig.EXCHANGE_MEDECINS), eq("medecin.cree"),
                 any(MedecinEvenement.class), any(MessagePostProcessor.class));
     }
 
@@ -238,7 +253,7 @@ class MedecinsApiIntegrationTest extends IntegrationTest {
                 .andExpect(jsonPath("$.rendezVousId").doesNotExist());
 
         ArgumentCaptor<Object> evenements = ArgumentCaptor.forClass(Object.class);
-        verify(rabbitTemplate, atLeast(2)).convertAndSend(eq(RabbitConfig.EXCHANGE_MEDECINS), startsWith("disponibilite."),
+        verify(rabbitTemplate, timeout(5000).atLeast(2)).convertAndSend(eq(RabbitConfig.EXCHANGE_MEDECINS), startsWith("disponibilite."),
                 evenements.capture(), any(MessagePostProcessor.class));
         assertThat(evenements.getAllValues()).extracting(e -> ((DisponibiliteEvenement) e).type())
                 .containsExactly("disponibilite.reservee", "disponibilite.annulee");

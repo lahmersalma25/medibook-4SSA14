@@ -3,6 +3,10 @@ medibook:
   demo:
     enabled: true
   utilisateurs:
-    # Le microservice Utilisateurs (autre membre de l'équipe) n'est pas dans ce compose :
-    # passer à true dès qu'il est intégré.
-    verification-active: false
+    # Le compte lié à un médecin est vérifié auprès de utilisateurs-service.
+    verification-active: true
+# Même fuseau que la JVM (TZ dans docker-compose.yml) : les heures des créneaux sont enregistrées telles quelles.
+spring:
+  jpa:
+    properties:
+      hibernate.jdbc.time_zone: Africa/Tunis

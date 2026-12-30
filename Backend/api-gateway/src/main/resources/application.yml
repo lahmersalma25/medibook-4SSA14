@@ -39,10 +39,38 @@ resilience4j:
         minimum-number-of-calls: 5
         failure-rate-threshold: 50
         wait-duration-in-open-state: 15s
+      dossiersCB:
+        sliding-window-size: 10
+        minimum-number-of-calls: 5
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 15s
+      utilisateursCB:
+        sliding-window-size: 10
+        minimum-number-of-calls: 5
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 15s
+      rendezvousCB:
+        sliding-window-size: 10
+        minimum-number-of-calls: 5
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 15s
+      analytiqueCB:
+        sliding-window-size: 10
+        minimum-number-of-calls: 5
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 15s
   timelimiter:
     instances:
+      analytiqueCB:
+        timeout-duration: 9s
+      rendezvousCB:
+        timeout-duration: 18s
       medecinsCB:
         timeout-duration: 8s
+      dossiersCB:
+        timeout-duration: 9s      # laisse le temps aux vérifications OpenFeign (3 s max par appel)
+      utilisateursCB:
+        timeout-duration: 9s      # une inscription fait plusieurs appels à Keycloak
 
 # Portail Swagger unifié : documentation de chaque microservice via la Gateway
 springdoc:
@@ -53,6 +81,12 @@ springdoc:
     urls:
       - name: medecins-service
         url: /medecins-service/v3/api-docs
+      - name: dossiers-patients-service
+        url: /dossiers-patients-service/v3/api-docs
+      - name: utilisateurs-service
+        url: /utilisateurs-service/v3/api-docs
+      - name: rendezvous-service
+        url: /rendezvous-service/v3/api-docs
 
 management:
   endpoints:
@@ -62,6 +96,8 @@ management:
   endpoint:
     health:
       show-details: always
+      probes:
+        enabled: true               # /actuator/health/liveness : contrôle de santé de Docker
     gateway:
       access: read-only
   tracing:

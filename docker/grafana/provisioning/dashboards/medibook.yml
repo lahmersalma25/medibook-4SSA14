@@ -1,0 +1,7 @@
+apiVersion: 1
+providers:
+  - name: MediBook
+    folder: MediBook
+    type: file
+    options:
+      path: /var/lib/grafana/dashboards

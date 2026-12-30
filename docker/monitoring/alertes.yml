@@ -1,0 +1,24 @@
+groups:
+  - name: medibook
+    rules:
+      - alert: ServiceArrete
+        expr: up == 0
+        for: 30s
+        labels:
+          gravite: critique
+        annotations:
+          summary: "{{ $labels.job }} ne répond plus"
+      - alert: ErreursServeur
+        expr: sum by (job) (rate(http_server_requests_seconds_count{status=~"5.."}[1m])) > 0.1
+        for: 1m
+        labels:
+          gravite: attention
+        annotations:
+          summary: "{{ $labels.job }} renvoie des erreurs 5xx"
+      - alert: MessagesEnEchec
+        expr: sum(rabbitmq_queue_messages_ready{queue=~".*dlq"}) > 0
+        for: 1m
+        labels:
+          gravite: attention
+        annotations:
+          summary: "Des messages RabbitMQ attendent dans une file d'échec (DLQ)"

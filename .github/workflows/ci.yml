@@ -1,0 +1,101 @@
+# Intégration continue : à chaque push, GitHub compile, lance tous les tests,
+# puis démarre la vraie pile Docker et vérifie que les services communiquent.
+name: CI MediBook
+
+on:
+  push:
+    branches: [main, hiba-ghrandi, salma-lahmer, khalil-benothman, fatma-ben-tarjem]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Tests ${{ matrix.service }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [eureka-server, config-server, api-gateway, medecins-service, dossiers-patients-service, utilisateurs-service, rendezvous-service, analytique-service]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: maven
+          cache-dependency-path: Backend/${{ matrix.service }}/pom.xml
+      - name: Compiler et tester
+        run: mvn -B -ntp verify
+        working-directory: Backend/${{ matrix.service }}
+
+  frontend:
+    name: Tests et build Angular
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: Frontend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: Frontend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm test -- --watch=false
+      - run: npm run build
+
+  integration:
+    name: Intégration réelle sur Docker
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: Backend
+    env:
+      COMPOSE_FILE: docker-compose.yml:docker-compose.leger.yml:docker-compose.monitoring.yml
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Construire les images et démarrer la pile
+        run: docker compose up -d --build --wait --wait-timeout 600
+      - name: Attendre l'enregistrement des services dans Eureka
+        run: |
+          for service in medecins-service dossiers-patients-service utilisateurs-service rendezvous-service; do
+            curl -fsS -o /dev/null --retry 40 --retry-delay 5 --retry-all-errors "http://localhost:8085/$service/v3/api-docs"
+          done
+          for service in RENDEZVOUS-SERVICE ANALYTIQUE-SERVICE; do
+            curl -fsS -o /dev/null --retry 20 --retry-delay 3 --retry-all-errors "http://localhost:8761/eureka/apps/$service"
+          done
+          sleep 35   # délai de rafraîchissement du cache Eureka des clients
+      - name: Vérifier la communication entre les services, puis une panne
+        run: |
+          set -o pipefail
+          node ../Documentation/tests-integration/rendezvous.mjs --suivi --fermeture | tee rendezvous.log
+          export RDV_TERMINE=$(awk '/suivi du rendez-vous/ {print $NF}' rendezvous.log)
+          node ../Documentation/tests-integration/analytique.mjs
+          node ../Documentation/tests-integration/integration.mjs --panne
+      - name: Vérifier que Prometheus voit tous les services
+        run: node ../Documentation/tests-integration/monitoring.mjs
+      - name: Vérifier la sécurité et la supervision de medecins-service
+        run: bash ../.github/scripts/verifier-pile.sh
+      - name: Journaux en cas d'échec
+        if: failure()
+        run: |
+          docker compose ps -a
+          docker compose logs --tail 80
+      - name: Arrêter la pile
+        if: always()
+        run: docker compose down -v

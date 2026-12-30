@@ -1,0 +1,592 @@
+{
+  "info": {
+    "name": "MediBook - Analytique (GraphQL)",
+    "description": "Tableau de bord et aide à la décision, via la Gateway. Une seule adresse : le client choisit les champs dont il a besoin.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8085"
+    },
+    {
+      "key": "keycloakUrl",
+      "value": "http://localhost:8099"
+    },
+    {
+      "key": "motDePasseTest",
+      "value": "password"
+    },
+    {
+      "key": "jetonAdmin",
+      "value": ""
+    },
+    {
+      "key": "jetonPatient",
+      "value": ""
+    },
+    {
+      "key": "jetonPatient2",
+      "value": ""
+    },
+    {
+      "key": "jetonMedecin",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Jetons Keycloak",
+      "description": "Comptes de démonstration du realm medibook.",
+      "item": [
+        {
+          "name": "Jeton admin1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"statut 200\",()=>pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"jetonAdmin\", pm.response.json().access_token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [],
+            "url": "{{keycloakUrl}}/realms/medibook/protocol/openid-connect/token",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "password"
+                },
+                {
+                  "key": "client_id",
+                  "value": "medibook-frontend"
+                },
+                {
+                  "key": "username",
+                  "value": "admin1"
+                },
+                {
+                  "key": "password",
+                  "value": "{{motDePasseTest}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Jeton patient1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"statut 200\",()=>pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"jetonPatient\", pm.response.json().access_token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [],
+            "url": "{{keycloakUrl}}/realms/medibook/protocol/openid-connect/token",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "password"
+                },
+                {
+                  "key": "client_id",
+                  "value": "medibook-frontend"
+                },
+                {
+                  "key": "username",
+                  "value": "patient1"
+                },
+                {
+                  "key": "password",
+                  "value": "{{motDePasseTest}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Jeton patient2",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"statut 200\",()=>pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"jetonPatient2\", pm.response.json().access_token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [],
+            "url": "{{keycloakUrl}}/realms/medibook/protocol/openid-connect/token",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "password"
+                },
+                {
+                  "key": "client_id",
+                  "value": "medibook-frontend"
+                },
+                {
+                  "key": "username",
+                  "value": "patient2"
+                },
+                {
+                  "key": "password",
+                  "value": "{{motDePasseTest}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Jeton dr.bensalah",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"statut 200\",()=>pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"jetonMedecin\", pm.response.json().access_token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [],
+            "url": "{{keycloakUrl}}/realms/medibook/protocol/openid-connect/token",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "password"
+                },
+                {
+                  "key": "client_id",
+                  "value": "medibook-frontend"
+                },
+                {
+                  "key": "username",
+                  "value": "dr.bensalah"
+                },
+                {
+                  "key": "password",
+                  "value": "{{motDePasseTest}}"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Contrôle des accès",
+      "description": "Réservé aux rôles ADMIN et MEDECIN.",
+      "item": [
+        {
+          "name": "Sans jeton → 401",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/api/analytique/graphql",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"{ tableauDeBord { totaux { rendezVous } } }\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"statut 401\",()=>pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Patient refusé → 403",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{jetonPatient}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/analytique/graphql",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"{ tableauDeBord { totaux { rendezVous } } }\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"statut 403\",()=>pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Médecin : reprise de l'historique refusée (erreur GraphQL) → 200",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{jetonMedecin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/analytique/graphql",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"mutation { reprendreHistorique { rendezVous } }\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"statut 200\",()=>pm.response.to.have.status(200));",
+                  "pm.test(\"FORBIDDEN\",()=>pm.expect(pm.response.json().errors[0].extensions.classification === \"FORBIDDEN\").to.eql(true));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Interroger",
+      "description": "GraphQL renvoie exactement les champs demandés.",
+      "item": [
+        {
+          "name": "Administrateur : reprendre l'historique → 200",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{jetonAdmin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/analytique/graphql",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"mutation { reprendreHistorique { rendezVous } }\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"statut 200\",()=>pm.response.to.have.status(200));",
+                  "pm.test(\"sans erreur\",()=>pm.expect(!pm.response.json().errors).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Seulement les totaux → 200",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{jetonAdmin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/analytique/graphql",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"{ tableauDeBord { totaux { rendezVous termines annules tauxAnnulation } } }\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"statut 200\",()=>pm.response.to.have.status(200));",
+                  "pm.test(\"un seul champ reçu\",()=>pm.expect(Object.keys(pm.response.json().data.tableauDeBord).join() === \"totaux\").to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tableau complet → 200",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{jetonAdmin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/analytique/graphql",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"{\\n  tableauDeBord {\\n    du au\\n    totaux { rendezVous enAttente confirmes termines annules refuses consultations tauxAnnulation }\\n    parJour { jour maintenus perdus }\\n    parMedecin(limite: 5) { praticien { nom specialite } rendezVous tauxAnnulation }\\n    affluence { jourSemaine heure demandes }\\n    recommandations { priorite sujet constat conseil praticien { nom } }\\n  }\\n}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"statut 200\",()=>pm.response.to.have.status(200));",
+                  "pm.test(\"noms lus dans medecins-service\",()=>pm.expect(pm.response.json().data.tableauDeBord.parMedecin.every(m => m.praticien.nom.startsWith(\"Dr \"))).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Un médecin ne voit que ses chiffres → 200",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{jetonMedecin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/analytique/graphql",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"{ tableauDeBord { medecinId parMedecin { praticien { nom } rendezVous } } }\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"statut 200\",()=>pm.response.to.have.status(200));",
+                  "pm.test(\"une seule ligne\",()=>pm.expect(pm.response.json().data.tableauDeBord.parMedecin.length === 1).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Champ inexistant (erreur GraphQL) → 200",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{jetonAdmin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/analytique/graphql",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"{ tableauDeBord { salaire } }\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"statut 200\",()=>pm.response.to.have.status(200));",
+                  "pm.test(\"ValidationError\",()=>pm.expect(pm.response.json().errors[0].extensions.classification === \"ValidationError\").to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Schéma GraphQL → 200",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{jetonAdmin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/analytique/graphql/schema"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"statut 200\",()=>pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

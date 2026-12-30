@@ -88,10 +88,11 @@ Contrat OpenAPI exporté (source de vérité, importable dans Postman) :
 | Appelé | **Rendez-vous** | Synchrone REST (OpenFeign côté Rendez-vous) | `GET /api/disponibilites/{id}/verification` → statut, `reservable` ; `PATCH …/statut` `{RESERVEE, rendezVousId}` | Rendez-vous **a besoin de la réponse pour continuer** (le créneau est-il libre ?) et la réservation doit être atomique : 409 immédiat si déjà pris. |
 | Appelant | **Utilisateurs** | Synchrone (OpenFeign `UtilisateurClient`, nom logique `utilisateurs-service` résolu par Eureka) | `GET /api/utilisateurs/{id}` → `roles`, `actif` | À la création d'un profil, on doit savoir tout de suite si le compte existe et porte le rôle MEDECIN. |
 | Consommateur | **Rendez-vous** | Asynchrone RabbitMQ : exchange topic `medibook.rendezvous.exchange`, clés `rendezvous.cree`, `rendezvous.annule` → queue `medecins-service.rendezvous.queue` | `{rendezVousId, disponibiliteId, …}` | Annonce d'un fait ; resynchronise le créneau même si l'appel synchrone a été perdu ; découplage temporel. |
-| Producteur | **Rendez-vous, Notifications, Analytique** | Asynchrone : exchange topic `medibook.medecins.exchange` | `medecin.{cree,modifie,active,desactive,supprime}`, `disponibilite.{reservee,liberee,annulee,conflit}` | `disponibilite.annulee` : le médecin bloque un créneau réservé → Rendez-vous annule, Notifications prévient le patient. `disponibilite.conflit` : compensation (saga). |
+| Producteur | **Rendez-vous** | Asynchrone : exchange topic `medibook.medecins.exchange` | `medecin.{cree,modifie,active,desactive,supprime}`, `disponibilite.{reservee,liberee,annulee,conflit}` | `disponibilite.annulee` : le médecin bloque un créneau réservé → Rendez-vous annule, Notifications prévient le patient. `disponibilite.conflit` : compensation (saga). |
 
 Le producteur publie **après le commit** (`@TransactionalEventListener(AFTER_COMMIT)`) : on n'annonce jamais un fait
-annulé par un rollback. Le consommateur est **idempotent** (un message peut arriver deux fois) et les messages en échec
+annulé par un rollback. L'envoi se fait en arrière-plan : RabbitMQ arrêté, la réservation d'un créneau ne ralentit pas,
+mais l'événement est seulement journalisé. Le consommateur est **idempotent** (un message peut arriver deux fois) et les messages en échec
 après 3 tentatives partent dans une **dead-letter queue** (`medecins-service.rendezvous.dlq`) au lieu d'être perdus ou
 rejoués à l'infini. C'est le consumer qui déclare sa queue ; le producer publie toujours vers un exchange.
 
@@ -109,7 +110,7 @@ rejoués à l'infini. C'est le consumer qui déclare sa queue ; le producer publ
 
 - Realm `medibook`, rôles **ADMIN, MEDECIN, PATIENT, SERVICE** ; client public `medibook-frontend` (Angular),
   client confidentiel `api-gateway`, client `rendezvous-service` à compte de service portant le rôle SERVICE
-  (grant *client credentials* pour les appels inter-services). Export : `docker/keycloak/medibook-realm.json`.
+  (grant *client credentials* pour les appels inter-services). Export : `Documentation/Keycloak/medibook-realm.json`.
 - **Gateway** (1er contrôle) : validation du JWT (signature via JWKS, issuer, expiration) et règles par URL/méthode.
 - **Microservice** (2e contrôle) : resource server qui revalide le JWT, convertit `realm_access.roles` et
   `resource_access.*.roles` en `ROLE_xxx`, puis `@PreAuthorize` par méthode et **contrôle de propriété**
@@ -134,6 +135,13 @@ rejoués à l'infini. C'est le consumer qui déclare sa queue ; le producer publ
   `traceId`/`spanId` apparaissent dans chaque ligne de log. Vérifié : même `traceId` dans les logs de la Gateway et du
   service pour une même requête.
 
+- **Supervision** (`docker-compose.monitoring.yml`) : **Prometheus** trouve les instances de `medecins-service` dans
+  Eureka et lit `/actuator/prometheus` toutes les 10 s ; **Grafana** affiche le tableau de bord « Médecins et
+  Disponibilités » (requêtes, erreurs 5xx, temps de réponse, conflits 409, mémoire, connexions, circuit breaker).
+  Trois alertes Prometheus : service indisponible, plus de 5 % d'erreurs 5xx, circuit vers Utilisateurs ouvert.
+- **Intégration continue** (`.github/workflows/ci.yml`) : tests de tous les modules, puis démarrage de la pile Docker
+  et contrôle par `.github/scripts/verifier-pile.sh`.
+
 *Activité de veille (chapitre 4) — équivalents d'Actuator :* Node.js — `express-actuator` (`/health`, `/info`,
 `/metrics`) ou `@godaddy/terminus` pour les sondes, `prom-client` pour `/metrics` Prometheus, `eureka-js-client` pour
 l'enregistrement ; Python — `py-healthcheck` / `fastapi-health` pour `/health`, `prometheus-fastapi-instrumentator` ou
@@ -155,7 +163,7 @@ n'a pas de `container_name`, ses instances s'enregistrent séparément dans Eure
 
 ## 7. Tests (pyramide de tests, chapitre 5)
 
-`mvn test` dans `Backend/medecins-service` — **27 tests, sans Docker** :
+`mvn test` dans `Backend/medecins-service` — **29 tests, sans Docker** (Java 17) :
 
 | Classe | Niveau | Ce qui est vérifié |
 |---|---|---|
@@ -164,6 +172,7 @@ n'a pas de `container_name`, ses instances s'enregistrent séparément dans Eure
 | `ConfigurationRefreshTest` | Intégration | nouvelle valeur de configuration prise en compte à chaud (EnvironmentChangeEvent) |
 | `MedecinsApiIntegrationTest` | Intégration HTTP sur **vrai PostgreSQL** embarqué (migrations Flyway) | 200/201/204/304/400/401/403/404/409, Location, ETag, pagination, propriété, minimisation, anti double réservation (dont **8 réservations simultanées : 1 succès, 7 × 409**), événements après commit, OpenAPI |
 | `UtilisateurClientResilienceTest` | Intégration OpenFeign + **WireMock** | relais du jeton, 404 métier, retry 3×, timeout, ouverture du circuit, repli 503 |
+| `EvenementPublisherTest` | Unitaire | un broker injoignable ne bloque pas l'appelant, l'envoi suivant part |
 | `RabbitMessagingIntegrationTest` | Intégration sur **vrai broker AMQP 0-9-1** embarqué | consommation `rendezvous.cree/annule`, idempotence, conflit, publication `disponibilite.*`, message illisible rejeté sans bloquer la file |
 
 La Gateway a ses propres tests, **11 au total** : `GatewaySecurityTest` (401, 403, repli 503, conversion des rôles,

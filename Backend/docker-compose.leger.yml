@@ -1,0 +1,34 @@
+# Variante pour un poste avec peu de mémoire (Docker Desktop à 2 Go) : JVM plafonnées, sans Zipkin.
+# Usage, depuis Backend/ : docker compose -f docker-compose.yml -f docker-compose.leger.yml up -d --build
+services:
+  zipkin:
+    profiles: ["traces"]
+  keycloak:
+    environment:
+      JAVA_OPTS_KC_HEAP: "-Xms64m -Xmx384m"
+  eureka-server:
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xmx96m -XX:+UseSerialGC"
+  config-server:
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xmx96m -XX:+UseSerialGC"
+  medecins-service:
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xmx192m -XX:+UseSerialGC"
+      TRACING_SAMPLING: "0"
+  dossiers-patients-service:
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xmx192m -XX:+UseSerialGC"
+  utilisateurs-service:
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xmx192m -XX:+UseSerialGC"
+  api-gateway:
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xmx128m -XX:+UseSerialGC"
+      TRACING_SAMPLING: "0"
+  rendezvous-service:
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xmx160m -XX:+UseSerialGC"
+  analytique-service:
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xmx160m -XX:+UseSerialGC"

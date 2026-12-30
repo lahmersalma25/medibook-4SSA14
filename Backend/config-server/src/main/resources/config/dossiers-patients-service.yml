@@ -1,0 +1,120 @@
+# Configuration centralisée de dossiers-patients-service (propriétés NON sensibles uniquement).
+# Le mot de passe MySQL n'est jamais stocké ici : il vient de la variable d'environnement DB_PASSWORD.
+
+server:
+  port: ${SERVER_PORT:8084}
+  # Local en développement ; 0.0.0.0 dans Docker (variable SERVER_ADDRESS)
+  address: ${SERVER_ADDRESS:127.0.0.1}
+  # Swagger via Gateway : l'URL du serveur OpenAPI est calculée à partir des en-têtes X-Forwarded-*
+  forward-headers-strategy: framework
+
+spring:
+  datasource:
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:medibook_dossiers_patients}?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+    username: ${DB_USERNAME:root}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
+  instance:
+    prefer-ip-address: true
+    ip-address: ${EUREKA_INSTANCE_IP:127.0.0.1}
+    instance-id: ${spring.application.name}:${server.port}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: never
+      show-components: always
+  info:
+    env:
+      enabled: true
+    java:
+      enabled: true
+    os:
+      enabled: false
+
+info:
+  app:
+    name: ${spring.application.name}
+    description: Gestion des dossiers patients et consultations - MediBook
+    responsable: Hiba Ghrandi
+    module: AWD - ESPRIT 2026-2027
+    configuration-source: config-server (profil native)
+
+# --- OpenFeign (communication synchrone) ---
+spring.cloud.openfeign:
+  client:
+    config:
+      default:
+        connect-timeout: 2000   # ms
+        read-timeout: 3000      # ms
+        logger-level: basic
+
+medibook:
+  consultation:
+    # Statuts de rendez-vous permettant d'enregistrer une consultation (à aligner sur rendezvous-service)
+    statuts-rendez-vous-autorises: CONFIRME,TERMINE
+
+logging:
+  level:
+    com.medibook.dossierspatients.clients: DEBUG
+
+# --- RabbitMQ (communication asynchrone) ---
+spring.rabbitmq:
+  host: ${RABBITMQ_HOST:localhost}
+  port: ${RABBITMQ_PORT:5672}
+  username: ${RABBITMQ_USERNAME:guest}
+  # Mot de passe uniquement par variable d'environnement (guest par défaut en local)
+  password: ${RABBITMQ_PASSWORD:guest}
+  listener:
+    simple:
+      # Message en échec après les tentatives -> file DLQ (pas de boucle infinie)
+      default-requeue-rejected: false
+      retry:
+        enabled: true
+        max-attempts: 3
+        initial-interval: 1000
+
+medibook.rabbitmq:
+  # Exchange appartenant à rendezvous-service (Fatma) : événement "rendez-vous terminé"
+  rendezvous-exchange: medibook.rendezvous.exchange
+  rendezvous-termine-routing-key: rendezvous.termine
+  rendezvous-termine-queue: dossiers-patients.rendezvous-termine.queue
+  # Exchange appartenant à dossiers-patients-service : événements vers analytique-service
+  dossiers-exchange: medibook.dossiers.exchange
+  consultation-ajoutee-routing-key: consultation.ajoutee
+  dead-letter-exchange: dossiers-patients.dlx
+  dead-letter-queue: dossiers-patients.dlq
+
+# ---- sécurité Keycloak (OAuth2 / JWT) ----
+# issuer-uri : valeur attendue du claim "iss" (URL publique de Keycloak, celle du navigateur)
+# jwk-set-uri : où télécharger les clés publiques (peut être l'adresse interne Docker de Keycloak)
+# Les clés sont lues au premier appel : le service démarre même si Keycloak n'est pas encore prêt.
+spring.security.oauth2.resourceserver.jwt:
+  issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8099/realms/medibook}
+  jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8099/realms/medibook/protocol/openid-connect/certs}
+
+medibook.security:
+  # Claim du jeton contenant l identifiant utilisateur (fourni par utilisateurs-service, mappé dans Keycloak)
+  claim-utilisateur-id: utilisateur_id

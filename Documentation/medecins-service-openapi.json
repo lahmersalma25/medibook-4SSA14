@@ -1,10 +1,10 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "MediBook - API MÃ©decins et DisponibilitÃ©s",
-    "description": "Profils des praticiens, spÃ©cialitÃ©s et crÃ©neaux de consultation. Erreurs au format Problem Details (RFC 9457).",
+    "title": "MediBook - API Médecins et Disponibilités",
+    "description": "Profils des praticiens, spécialités et créneaux de consultation. Erreurs au format Problem Details (RFC 9457).",
     "contact": {
-      "name": "Ã‰quipe MediBook - ESPRIT"
+      "name": "Équipe MediBook - ESPRIT"
     },
     "version": "1.0.0"
   },
@@ -21,25 +21,25 @@
   ],
   "tags": [
     {
-      "name": "MÃ©decins",
+      "name": "Médecins",
       "description": "Profils des praticiens et recherche"
     },
     {
-      "name": "SpÃ©cialitÃ©s",
-      "description": "RÃ©fÃ©rentiel des spÃ©cialitÃ©s mÃ©dicales"
+      "name": "Spécialités",
+      "description": "Référentiel des spécialités médicales"
     },
     {
-      "name": "DisponibilitÃ©s",
-      "description": "CrÃ©neaux de consultation des mÃ©decins"
+      "name": "Disponibilités",
+      "description": "Créneaux de consultation des médecins"
     }
   ],
   "paths": {
     "/api/specialites/{id}": {
       "get": {
         "tags": [
-          "SpÃ©cialitÃ©s"
+          "Spécialités"
         ],
-        "summary": "Consulter une spÃ©cialitÃ©",
+        "summary": "Consulter une spécialité",
         "operationId": "obtenir",
         "parameters": [
           {
@@ -54,7 +54,7 @@
         ],
         "responses": {
           "200": {
-            "description": "SpÃ©cialitÃ© trouvÃ©e",
+            "description": "Spécialité trouvée",
             "content": {
               "*/*": {
                 "schema": {
@@ -63,12 +63,52 @@
               }
             }
           },
-          "404": {
-            "description": "SpÃ©cialitÃ© introuvable",
+          "400": {
+            "description": "Requête invalide : champ, paramètre ou règle métier",
             "content": {
-              "*/*": {
+              "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SpecialiteResponse"
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Jeton absent, expiré ou invalide",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Spécialité introuvable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Trop de requêtes (limite de la Gateway)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service indisponible (repli de la Gateway)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
                 }
               }
             }
@@ -77,9 +117,9 @@
       },
       "put": {
         "tags": [
-          "SpÃ©cialitÃ©s"
+          "Spécialités"
         ],
-        "summary": "Modifier une spÃ©cialitÃ© (ADMIN)",
+        "summary": "Modifier une spécialité (ADMIN)",
         "operationId": "modifier",
         "parameters": [
           {
@@ -104,11 +144,81 @@
         },
         "responses": {
           "200": {
-            "description": "OK",
+            "description": "Spécialité modifiée",
             "content": {
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/SpecialiteResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Requête invalide : champ, paramètre ou règle métier",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Jeton absent, expiré ou invalide",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Rôle insuffisant ou ressource d'un autre médecin",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Ressource introuvable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Libellé déjà utilisé",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Trop de requêtes (limite de la Gateway)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service indisponible (repli de la Gateway)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
                 }
               }
             }
@@ -117,9 +227,9 @@
       },
       "delete": {
         "tags": [
-          "SpÃ©cialitÃ©s"
+          "Spécialités"
         ],
-        "summary": "Supprimer une spÃ©cialitÃ© non utilisÃ©e (ADMIN)",
+        "summary": "Supprimer une spécialité non utilisée (ADMIN)",
         "operationId": "supprimer",
         "parameters": [
           {
@@ -134,10 +244,77 @@
         ],
         "responses": {
           "204": {
-            "description": "SupprimÃ©e"
+            "description": "Supprimée"
+          },
+          "400": {
+            "description": "Requête invalide : champ, paramètre ou règle métier",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Jeton absent, expiré ou invalide",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Rôle insuffisant ou ressource d'un autre médecin",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Ressource introuvable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
           },
           "409": {
-            "description": "Des mÃ©decins y sont rattachÃ©s"
+            "description": "Des médecins y sont rattachés",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Trop de requêtes (limite de la Gateway)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service indisponible (repli de la Gateway)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
           }
         }
       }
@@ -145,9 +322,9 @@
     "/api/medecins/{id}": {
       "get": {
         "tags": [
-          "MÃ©decins"
+          "Médecins"
         ],
-        "summary": "Consulter le profil d'un mÃ©decin",
+        "summary": "Consulter le profil d'un médecin",
         "operationId": "obtenir_1",
         "parameters": [
           {
@@ -162,7 +339,7 @@
         ],
         "responses": {
           "200": {
-            "description": "MÃ©decin trouvÃ©",
+            "description": "Médecin trouvé",
             "content": {
               "*/*": {
                 "schema": {
@@ -171,12 +348,52 @@
               }
             }
           },
-          "404": {
-            "description": "MÃ©decin introuvable",
+          "400": {
+            "description": "Requête invalide : champ, paramètre ou règle métier",
             "content": {
-              "*/*": {
+              "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MedecinResponse"
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Jeton absent, expiré ou invalide",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Médecin introuvable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Trop de requêtes (limite de la Gateway)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service indisponible (repli de la Gateway)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
                 }
               }
             }
@@ -185,9 +402,9 @@
       },
       "put": {
         "tags": [
-          "MÃ©decins"
+          "Médecins"
         ],
-        "summary": "Remplacer le profil (ADMIN ou mÃ©decin propriÃ©taire)",
+        "summary": "Remplacer le profil (ADMIN ou médecin propriétaire)",
         "operationId": "modifier_1",
         "parameters": [
           {
@@ -211,12 +428,82 @@
           "required": true
         },
         "responses": {
-          "403": {
-            "description": "Pas propriÃ©taire du profil",
+          "200": {
+            "description": "Profil modifié",
             "content": {
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/MedecinResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Requête invalide : champ, paramètre ou règle métier",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Jeton absent, expiré ou invalide",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Pas propriétaire du profil",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Médecin ou spécialité introuvable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Email ou compte déjà utilisé",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Trop de requêtes (limite de la Gateway)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service indisponible (repli de la Gateway)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
                 }
               }
             }
@@ -225,9 +512,9 @@
       },
       "delete": {
         "tags": [
-          "MÃ©decins"
+          "Médecins"
         ],
-        "summary": "Supprimer un mÃ©decin (ADMIN)",
+        "summary": "Supprimer un médecin (ADMIN)",
         "operationId": "supprimer_1",
         "parameters": [
           {
@@ -242,10 +529,77 @@
         ],
         "responses": {
           "204": {
-            "description": "SupprimÃ©"
+            "description": "Supprimé"
+          },
+          "400": {
+            "description": "Requête invalide : champ, paramètre ou règle métier",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Jeton absent, expiré ou invalide",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Rôle insuffisant ou ressource d'un autre médecin",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Ressource introuvable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
           },
           "409": {
-            "description": "Le mÃ©decin a des rendez-vous Ã  venir"
+            "description": "Le médecin a des rendez-vous à venir",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Trop de requêtes (limite de la Gateway)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service indisponible (repli de la Gateway)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
           }
         }
       }
@@ -253,9 +607,9 @@
     "/api/disponibilites/{id}": {
       "get": {
         "tags": [
-          "DisponibilitÃ©s"
+          "Disponibilités"
         ],
-        "summary": "Consulter un crÃ©neau",
+        "summary": "Consulter un créneau",
         "operationId": "obtenir_2",
         "parameters": [
           {
@@ -278,14 +632,64 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Requête invalide : champ, paramètre ou règle métier",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Jeton absent, expiré ou invalide",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Ressource introuvable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Trop de requêtes (limite de la Gateway)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service indisponible (repli de la Gateway)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
           }
         }
       },
       "put": {
         "tags": [
-          "DisponibilitÃ©s"
+          "Disponibilités"
         ],
-        "summary": "Modifier les horaires d'un crÃ©neau non rÃ©servÃ©",
+        "summary": "Modifier les horaires d'un créneau non réservé",
         "operationId": "modifier_2",
         "parameters": [
           {
@@ -309,12 +713,82 @@
           "required": true
         },
         "responses": {
-          "409": {
-            "description": "CrÃ©neau rÃ©servÃ© ou chevauchement",
+          "200": {
+            "description": "Créneau modifié",
             "content": {
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/DisponibiliteResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Requête invalide : champ, paramètre ou règle métier",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Jeton absent, expiré ou invalide",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Rôle insuffisant ou ressource d'un autre médecin",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Ressource introuvable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Créneau réservé ou chevauchement",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Trop de requêtes (limite de la Gateway)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service indisponible (repli de la Gateway)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
                 }
               }
             }
@@ -323,9 +797,9 @@
       },
       "delete": {
         "tags": [
-          "DisponibilitÃ©s"
+          "Disponibilités"
         ],
-        "summary": "Supprimer un crÃ©neau non rÃ©servÃ©",
+        "summary": "Supprimer un créneau non réservé",
         "operationId": "supprimer_2",
         "parameters": [
           {
@@ -340,10 +814,77 @@
         ],
         "responses": {
           "204": {
-            "description": "SupprimÃ©"
+            "description": "Supprimé"
+          },
+          "400": {
+            "description": "Requête invalide : champ, paramètre ou règle métier",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Jeton absent, expiré ou invalide",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Rôle insuffisant ou ressource d'un autre médecin",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Ressource introuvable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
           },
           "409": {
-            "description": "CrÃ©neau rÃ©servÃ©"
+            "description": "Créneau réservé",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Trop de requêtes (limite de la Gateway)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service indisponible (repli de la Gateway)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
           }
         }
       }
@@ -351,9 +892,9 @@
     "/api/specialites": {
       "get": {
         "tags": [
-          "SpÃ©cialitÃ©s"
+          "Spécialités"
         ],
-        "summary": "Lister les spÃ©cialitÃ©s",
+        "summary": "Lister les spécialités",
         "operationId": "lister",
         "responses": {
           "200": {
@@ -368,14 +909,44 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Jeton absent, expiré ou invalide",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Trop de requêtes (limite de la Gateway)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service indisponible (repli de la Gateway)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
           }
         }
       },
       "post": {
         "tags": [
-          "SpÃ©cialitÃ©s"
+          "Spécialités"
         ],
-        "summary": "CrÃ©er une spÃ©cialitÃ© (ADMIN)",
+        "summary": "Créer une spécialité (ADMIN)",
         "operationId": "creer",
         "requestBody": {
           "content": {
@@ -389,7 +960,7 @@
         },
         "responses": {
           "201": {
-            "description": "SpÃ©cialitÃ© crÃ©Ã©e",
+            "description": "Spécialité créée",
             "content": {
               "*/*": {
                 "schema": {
@@ -398,12 +969,62 @@
               }
             }
           },
-          "409": {
-            "description": "LibellÃ© dÃ©jÃ  utilisÃ©",
+          "400": {
+            "description": "Requête invalide : champ, paramètre ou règle métier",
             "content": {
-              "*/*": {
+              "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SpecialiteResponse"
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Jeton absent, expiré ou invalide",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Rôle insuffisant ou ressource d'un autre médecin",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Libellé déjà utilisé",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Trop de requêtes (limite de la Gateway)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service indisponible (repli de la Gateway)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
                 }
               }
             }
@@ -414,7 +1035,7 @@
     "/api/medecins": {
       "get": {
         "tags": [
-          "MÃ©decins"
+          "Médecins"
         ],
         "summary": "Rechercher des praticiens",
         "description": "Filtres combinables en query string, pagination et tri : ?specialiteId=2&ville=Tunis&disponibleLe=2027-01-15&page=0&size=20&sort=nom,asc",
@@ -423,7 +1044,7 @@
           {
             "name": "nom",
             "in": "query",
-            "description": "Nom ou prÃ©nom (contient)",
+            "description": "Nom ou prénom (contient)",
             "required": false,
             "schema": {
               "type": "string"
@@ -449,7 +1070,7 @@
           {
             "name": "disponibleLe",
             "in": "query",
-            "description": "Ne garder que les mÃ©decins ayant un crÃ©neau LIBRE ce jour-lÃ ",
+            "description": "Ne garder que les médecins ayant un créneau LIBRE ce jour-là",
             "required": false,
             "schema": {
               "type": "string",
@@ -459,7 +1080,7 @@
           {
             "name": "inclureInactifs",
             "in": "query",
-            "description": "ADMIN uniquement : inclure les mÃ©decins dÃ©sactivÃ©s",
+            "description": "ADMIN uniquement : inclure les médecins désactivés",
             "required": false,
             "schema": {
               "type": "boolean",
@@ -515,15 +1136,55 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Requête invalide : champ, paramètre ou règle métier",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Jeton absent, expiré ou invalide",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Trop de requêtes (limite de la Gateway)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service indisponible (repli de la Gateway)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
           }
         }
       },
       "post": {
         "tags": [
-          "MÃ©decins"
+          "Médecins"
         ],
-        "summary": "CrÃ©er un profil mÃ©decin (ADMIN)",
-        "description": "Si utilisateurId est fourni, le compte est vÃ©rifiÃ© auprÃ¨s du microservice Utilisateurs (OpenFeign).",
+        "summary": "Créer un profil médecin (ADMIN)",
+        "description": "Si utilisateurId est fourni, le compte est vérifié auprès du microservice Utilisateurs (OpenFeign).",
         "operationId": "creer_1",
         "requestBody": {
           "content": {
@@ -537,7 +1198,7 @@
         },
         "responses": {
           "201": {
-            "description": "MÃ©decin crÃ©Ã© (en-tÃªte Location)",
+            "description": "Médecin créé (en-tête Location)",
             "content": {
               "*/*": {
                 "schema": {
@@ -547,21 +1208,61 @@
             }
           },
           "400": {
-            "description": "DonnÃ©es invalides ou compte inexistant / sans rÃ´le MEDECIN",
+            "description": "Données invalides ou compte inexistant / sans rôle MEDECIN",
             "content": {
-              "*/*": {
+              "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MedecinResponse"
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Jeton absent, expiré ou invalide",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Rôle insuffisant ou ressource d'un autre médecin",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Spécialité introuvable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
                 }
               }
             }
           },
           "409": {
-            "description": "Email ou compte dÃ©jÃ  utilisÃ©",
+            "description": "Email ou compte déjà utilisé",
             "content": {
-              "*/*": {
+              "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MedecinResponse"
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Trop de requêtes (limite de la Gateway)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
                 }
               }
             }
@@ -569,9 +1270,9 @@
           "503": {
             "description": "Service Utilisateurs indisponible",
             "content": {
-              "*/*": {
+              "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MedecinResponse"
+                  "$ref": "#/components/schemas/ProblemDetail"
                 }
               }
             }
@@ -582,10 +1283,10 @@
     "/api/medecins/{medecinId}/disponibilites": {
       "get": {
         "tags": [
-          "DisponibilitÃ©s"
+          "Disponibilités"
         ],
-        "summary": "Consulter les disponibilitÃ©s d'un mÃ©decin",
-        "description": "Par dÃ©faut les 30 prochains jours. Filtres : date, ou du/au (92 jours max), statut.",
+        "summary": "Consulter les disponibilités d'un médecin",
+        "description": "Par défaut les 30 prochains jours. Filtres : date, ou du/au (92 jours max), statut.",
         "operationId": "lister_1",
         "parameters": [
           {
@@ -640,7 +1341,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Liste des crÃ©neaux triÃ©s par date et heure",
+            "description": "Liste des créneaux triés par date et heure",
             "content": {
               "*/*": {
                 "schema": {
@@ -652,15 +1353,52 @@
               }
             }
           },
-          "404": {
-            "description": "MÃ©decin introuvable",
+          "400": {
+            "description": "Requête invalide : champ, paramètre ou règle métier",
             "content": {
-              "*/*": {
+              "application/problem+json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/DisponibiliteResponse"
-                  }
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Jeton absent, expiré ou invalide",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Médecin introuvable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Trop de requêtes (limite de la Gateway)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service indisponible (repli de la Gateway)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
                 }
               }
             }
@@ -669,9 +1407,9 @@
       },
       "post": {
         "tags": [
-          "DisponibilitÃ©s"
+          "Disponibilités"
         ],
-        "summary": "Ajouter un crÃ©neau (mÃ©decin propriÃ©taire ou ADMIN)",
+        "summary": "Ajouter un créneau (médecin propriétaire ou ADMIN)",
         "operationId": "creer_2",
         "parameters": [
           {
@@ -696,7 +1434,7 @@
         },
         "responses": {
           "201": {
-            "description": "CrÃ©neau crÃ©Ã©",
+            "description": "Créneau créé",
             "content": {
               "*/*": {
                 "schema": {
@@ -705,12 +1443,72 @@
               }
             }
           },
-          "409": {
-            "description": "Chevauchement avec un crÃ©neau existant",
+          "400": {
+            "description": "Requête invalide : champ, paramètre ou règle métier",
             "content": {
-              "*/*": {
+              "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DisponibiliteResponse"
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Jeton absent, expiré ou invalide",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Rôle insuffisant ou ressource d'un autre médecin",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Ressource introuvable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Chevauchement avec un créneau existant",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Trop de requêtes (limite de la Gateway)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service indisponible (repli de la Gateway)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
                 }
               }
             }
@@ -721,10 +1519,10 @@
     "/api/medecins/{medecinId}/disponibilites/lot": {
       "post": {
         "tags": [
-          "DisponibilitÃ©s"
+          "Disponibilités"
         ],
-        "summary": "GÃ©nÃ©rer un planning de crÃ©neaux sur une pÃ©riode (mÃ©decin propriÃ©taire ou ADMIN)",
-        "description": "DÃ©coupe une plage horaire quotidienne en crÃ©neaux ; les crÃ©neaux en chevauchement sont ignorÃ©s.",
+        "summary": "Générer un planning de créneaux sur une période (médecin propriétaire ou ADMIN)",
+        "description": "Découpe une plage horaire quotidienne en créneaux ; les créneaux en chevauchement sont ignorés.",
         "operationId": "creerLot",
         "parameters": [
           {
@@ -749,7 +1547,7 @@
         },
         "responses": {
           "201": {
-            "description": "CrÃ©neaux crÃ©Ã©s",
+            "description": "Créneaux créés",
             "content": {
               "*/*": {
                 "schema": {
@@ -761,15 +1559,72 @@
               }
             }
           },
-          "409": {
-            "description": "Aucun crÃ©neau n'a pu Ãªtre crÃ©Ã©",
+          "400": {
+            "description": "Requête invalide : champ, paramètre ou règle métier",
             "content": {
-              "*/*": {
+              "application/problem+json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/DisponibiliteResponse"
-                  }
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Jeton absent, expiré ou invalide",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Rôle insuffisant ou ressource d'un autre médecin",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Ressource introuvable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Aucun créneau n'a pu être créé",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Trop de requêtes (limite de la Gateway)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service indisponible (repli de la Gateway)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
                 }
               }
             }
@@ -780,9 +1635,9 @@
     "/api/medecins/{id}/statut": {
       "patch": {
         "tags": [
-          "MÃ©decins"
+          "Médecins"
         ],
-        "summary": "Activer / dÃ©sactiver un mÃ©decin (ADMIN)",
+        "summary": "Activer / désactiver un médecin (ADMIN)",
         "operationId": "changerStatut",
         "parameters": [
           {
@@ -815,6 +1670,66 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Requête invalide : champ, paramètre ou règle métier",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Jeton absent, expiré ou invalide",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Rôle insuffisant ou ressource d'un autre médecin",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Ressource introuvable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Trop de requêtes (limite de la Gateway)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service indisponible (repli de la Gateway)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
           }
         }
       }
@@ -822,10 +1737,10 @@
     "/api/disponibilites/{id}/statut": {
       "patch": {
         "tags": [
-          "DisponibilitÃ©s"
+          "Disponibilités"
         ],
-        "summary": "Changer le statut d'un crÃ©neau",
-        "description": "RESERVEE/LIBRE (crÃ©neau rÃ©servÃ©) : service Rendez-vous ou ADMIN. BLOQUEE/LIBRE (crÃ©neau bloquÃ©) : mÃ©decin propriÃ©taire ou ADMIN.",
+        "summary": "Changer le statut d'un créneau",
+        "description": "RESERVEE/LIBRE (créneau réservé) : service Rendez-vous ou ADMIN. BLOQUEE/LIBRE (créneau bloqué) : médecin propriétaire ou ADMIN.",
         "operationId": "changerStatut_1",
         "parameters": [
           {
@@ -850,7 +1765,7 @@
         },
         "responses": {
           "200": {
-            "description": "Statut modifiÃ©",
+            "description": "Statut modifié",
             "content": {
               "*/*": {
                 "schema": {
@@ -859,12 +1774,72 @@
               }
             }
           },
-          "409": {
-            "description": "Conflit de rÃ©servation (crÃ©neau dÃ©jÃ  pris)",
+          "400": {
+            "description": "Requête invalide : champ, paramètre ou règle métier",
             "content": {
-              "*/*": {
+              "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DisponibiliteResponse"
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Jeton absent, expiré ou invalide",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Rôle insuffisant ou ressource d'un autre médecin",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Ressource introuvable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflit de réservation (créneau déjà pris)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Trop de requêtes (limite de la Gateway)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service indisponible (repli de la Gateway)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
                 }
               }
             }
@@ -875,17 +1850,67 @@
     "/api/medecins/moi": {
       "get": {
         "tags": [
-          "MÃ©decins"
+          "Médecins"
         ],
-        "summary": "Profil du mÃ©decin connectÃ© (MEDECIN)",
+        "summary": "Profil du médecin connecté (MEDECIN)",
         "operationId": "profilConnecte",
         "responses": {
           "200": {
-            "description": "OK",
+            "description": "Profil trouvé",
             "content": {
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/MedecinResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Jeton absent, expiré ou invalide",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Rôle insuffisant ou ressource d'un autre médecin",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Aucun profil lié à ce compte",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Trop de requêtes (limite de la Gateway)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service indisponible (repli de la Gateway)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
                 }
               }
             }
@@ -896,9 +1921,9 @@
     "/api/disponibilites/{id}/verification": {
       "get": {
         "tags": [
-          "DisponibilitÃ©s"
+          "Disponibilités"
         ],
-        "summary": "VÃ©rifier qu'un crÃ©neau est rÃ©servable (appel OpenFeign du service Rendez-vous)",
+        "summary": "Vérifier qu'un créneau est réservable (appel OpenFeign du service Rendez-vous)",
         "operationId": "verifier",
         "parameters": [
           {
@@ -921,6 +1946,56 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Requête invalide : champ, paramètre ou règle métier",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Jeton absent, expiré ou invalide",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Ressource introuvable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Trop de requêtes (limite de la Gateway)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service indisponible (repli de la Gateway)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
           }
         }
       }
@@ -939,7 +2014,7 @@
           },
           "description": {
             "type": "string",
-            "example": "Maladies du systÃ¨me nerveux",
+            "example": "Maladies du système nerveux",
             "maxLength": 500,
             "minLength": 0
           }
@@ -1015,8 +2090,8 @@
           },
           "tarifConsultation": {
             "type": "number",
-            "example": 60.0,
-            "minimum": 0.0
+            "example": 60,
+            "minimum": 0
           },
           "dureeConsultationMinutes": {
             "type": "integer",
@@ -1184,14 +2259,14 @@
           "dureeMinutes": {
             "type": "integer",
             "format": "int32",
-            "description": "DurÃ©e d'un crÃ©neau ; par dÃ©faut la durÃ©e de consultation du mÃ©decin",
+            "description": "Durée d'un créneau ; par défaut la durée de consultation du médecin",
             "example": 30,
             "maximum": 240,
             "minimum": 5
           },
           "joursSemaine": {
             "type": "array",
-            "description": "Jours concernÃ©s ; tous si vide",
+            "description": "Jours concernés ; tous si vide",
             "example": [
               "MONDAY",
               "WEDNESDAY"
@@ -1324,6 +2399,33 @@
           },
           "reservable": {
             "type": "boolean"
+          }
+        }
+      },
+      "ProblemDetail": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "format": "uri"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "instance": {
+            "type": "string",
+            "format": "uri"
+          },
+          "properties": {
+            "type": "object",
+            "additionalProperties": {}
           }
         }
       }

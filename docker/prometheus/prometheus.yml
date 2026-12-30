@@ -1,0 +1,18 @@
+global:
+  scrape_interval: 10s
+  evaluation_interval: 10s
+
+rule_files:
+  - alertes.yml
+
+scrape_configs:
+  # Les instances sont lues dans Eureka : avec --scale medecins-service=2, les deux sont suivies sans rien changer ici.
+  - job_name: medecins-service
+    metrics_path: /actuator/prometheus
+    eureka_sd_configs:
+      - server: http://eureka-server:8761/eureka
+        refresh_interval: 15s
+    relabel_configs:
+      - source_labels: [__meta_eureka_app_name]
+        regex: (?i)medecins-service
+        action: keep

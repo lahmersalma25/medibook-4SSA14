@@ -1,0 +1,41 @@
+# Prometheus interroge chaque service toutes les 10 secondes, par son nom Docker.
+global:
+  scrape_interval: 10s
+  evaluation_interval: 10s
+
+rule_files:
+  - alertes.yml
+  - alertes-medecins.yml
+
+scrape_configs:
+  - job_name: dossiers-patients-service
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["dossiers-patients-service:8084"]
+
+  - job_name: medecins-service
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["medecins-service:8081"]
+
+  - job_name: utilisateurs-service
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["utilisateurs-service:8086"]
+
+  - job_name: rendezvous-service
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["rendezvous-service:8087"]
+
+  - job_name: analytique-service
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["analytique-service:8088"]
+
+  # Module Prometheus intégré à l'image officielle de RabbitMQ
+  - job_name: rabbitmq
+    scrape_interval: 30s
+    metrics_path: /metrics/per-object   # détail par file, pour surveiller les DLQ
+    static_configs:
+      - targets: ["rabbitmq:15692"]

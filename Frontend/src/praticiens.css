@@ -1,0 +1,54 @@
+/* Pages Médecins et Disponibilités (Salma) : Bootstrap et .bandeau comme le reste du site ;
+   ici seulement le calendrier, la fiche, les fenêtres et l'accueil. Couleurs en variables pour le thème sombre. */
+.praticiens {
+  > * { color: var(--bs-body-color); }
+
+  .initiales { flex: none; width: 2.5rem; height: 2.5rem; border-radius: 50%; display: grid; place-items: center; background: var(--mb-marque); color: #fff; font-size: .85rem; font-weight: 700; }
+  .fiche { display: flex; flex-wrap: wrap; gap: 1rem 2.5rem; margin: 0; }
+  .fiche dt { font-weight: 400; font-size: .875rem; color: var(--bs-secondary-color); }
+  .fiche dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+  .biographie { max-width: 68ch; white-space: pre-line; }
+
+  .semaine { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .6rem; margin-top: 1.25rem; }
+  .jour h3 { font-size: 1rem; padding-bottom: .5rem; margin-bottom: .6rem; border-bottom: 3px solid var(--bs-border-color); }
+  .jour h3::first-letter { text-transform: uppercase; }
+  .jour h3 span { display: block; font-weight: 400; font-size: .875rem; color: var(--bs-secondary-color); }
+  .jour.present h3 { border-color: var(--mb-accent); }
+  .jour ul { display: grid; gap: .4rem; margin: 0; padding: 0; list-style: none; }
+  .creneau { width: 100%; min-height: 44px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 .4rem; padding: .35rem .6rem; border: 1px solid transparent; border-radius: .5rem; color: var(--bs-body-color); }
+  .creneau time { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .creneau span { font-size: .8rem; }
+  .creneau.libre { background: var(--bs-success-bg-subtle); border-color: var(--bs-success-border-subtle); }
+  .creneau.reservee { background: var(--bs-warning-bg-subtle); border-color: var(--bs-warning-border-subtle); }
+  .creneau.bloquee { background: var(--bs-danger-bg-subtle); border-color: var(--bs-danger-border-subtle); }
+  button.creneau { transition: transform .15s ease, box-shadow .15s ease; }
+  button.creneau:hover { transform: translateY(-1px); box-shadow: 0 .25rem .6rem rgba(0, 0, 0, .15); }
+
+  dialog { width: min(560px, calc(100vw - 32px)); padding: 0; border: 0; border-radius: .75rem; background: var(--mb-surface); color: var(--bs-body-color); box-shadow: 0 1rem 3rem rgba(0, 0, 0, .3); }
+  dialog::backdrop { background: rgba(0, 0, 0, .5); }
+  dialog header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1rem; border-bottom: 1px solid var(--bs-border-color); }
+  dialog .corps { padding: 1rem; }
+
+  /* Accueil : illustration pleine largeur, toujours en clair */
+  .accueil { display: grid; grid-template-columns: 1.1fr 1fr; align-items: center; gap: 40px; min-height: 68vh; margin: -1.5rem calc(50% - 50vw); padding: 40px max(16px, calc(50vw - 580px), 24px); background: #e6f2f0; color: #10292b; }
+  .accueil h1 { margin: 0; font-size: clamp(2.2rem, 5vw, 3.3rem); font-weight: 750; line-height: 1.1; text-wrap: balance; }
+  .accueil p { margin: 18px 0 26px; font-size: 1.1rem; max-width: 32em; }
+  .accueil svg { width: 100%; max-width: 480px; justify-self: center; }
+  .accueil .actions { display: flex; flex-wrap: wrap; gap: 10px; }
+  .accueil button, .accueil .bouton { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 18px; border: 1px solid #0e6266; border-radius: .5rem; background: #0e6266; color: #fff; font-weight: 600; text-decoration: none; }
+  .accueil button:hover, .accueil .bouton:hover { background: #083d40; color: #fff; }
+  .accueil .secondaire { background: #fff; color: #0e6266; }
+  .accueil .alerte { padding: 12px 16px; border-radius: .5rem; background: #fdeae6; color: #7d1d11; }
+
+  @media (max-width: 991px) {
+    .semaine { grid-template-columns: 1fr; gap: 1.25rem; }
+    .jour ul { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+    .jour h3 span { display: inline; }
+    .jour.sans { display: flex; justify-content: space-between; border-bottom: 1px solid var(--bs-border-color); }
+    .jour.sans h3 { border: 0; margin: 0; }
+  }
+  @media (max-width: 640px) {
+    .accueil { grid-template-columns: 1fr; }
+    .accueil svg { max-width: 260px; }
+  }
+}
