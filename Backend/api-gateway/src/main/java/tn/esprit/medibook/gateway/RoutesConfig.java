@@ -55,7 +55,10 @@ public class RoutesConfig {
                         .filters(f -> f.rewritePath("/utilisateurs-service/(?<chemin>.*)", "/${chemin}"))
                         .uri("lb://utilisateurs-service"))
                 // ---- microservices des autres membres de l'équipe (routes prêtes pour l'intégration)
-                .route("rendezvous-service", r -> r.path("/api/rendezvous/**").uri("lb://rendezvous-service"))
+                .route("rendezvous-service", r -> r.path("/api/rendezvous/**")
+                        .filters(f -> f.circuitBreaker(cb -> cb.setName("rendezvousCB")
+                                .setFallbackUri("forward:/fallback/rendezvous-service")))
+                        .uri("lb://rendezvous-service"))
                 .route("notifications-service", r -> r.path("/api/notifications/**").uri("lb://notifications-service"))
                 .route("analytique-service", r -> r.path("/api/analytique/**").uri("lb://analytique-service"))
                 .build();
