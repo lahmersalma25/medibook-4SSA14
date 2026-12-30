@@ -2,9 +2,11 @@ package tn.esprit.medibook.utilisateurs;
 
 import io.swagger.v3.oas.annotations.OpenAPIDefinition;
 import io.swagger.v3.oas.annotations.enums.SecuritySchemeType;
+import io.swagger.v3.oas.annotations.info.Contact;
 import io.swagger.v3.oas.annotations.info.Info;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.security.SecurityScheme;
+import io.swagger.v3.oas.annotations.servers.Server;
 import java.util.List;
 import java.util.Map;
 import org.springframework.context.annotation.Bean;
@@ -20,7 +22,10 @@ import org.springframework.security.web.SecurityFilterChain;
 
 @Configuration
 @EnableMethodSecurity
-@OpenAPIDefinition(info = @Info(title = "MediBook - Utilisateurs", version = "1.0"),
+@OpenAPIDefinition(info = @Info(title = "MediBook - Utilisateurs Service", version = "1.0.0",
+        description = "Comptes, profils et rôles de la plateforme MediBook, synchronisés avec Keycloak (module AWD - ESPRIT).",
+        contact = @Contact(name = "Khalil Ben Othmen")),
+        servers = @Server(url = "/", description = "Serveur courant (direct ou via l'API Gateway)"),
         security = @SecurityRequirement(name = "jwt"))
 @SecurityScheme(name = "jwt", type = SecuritySchemeType.HTTP, scheme = "bearer", bearerFormat = "JWT")
 public class SecurityConfig {
