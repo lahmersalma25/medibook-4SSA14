@@ -3,53 +3,92 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { ApiService } from '../core/api';
 import { AuthService } from '../core/auth';
+import { ThemeService } from '../core/theme.service';
 import { messageErreur } from '../core/erreurs';
 import { Specialite } from '../core/modeles';
+import { ChargementComponent } from '../shared/chargement.component';
 
 /** Création (admin) et modification (admin ou médecin propriétaire) d'un profil. */
 @Component({
   selector: 'app-profil',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, ChargementComponent],
+  host: { class: 'd-block', '[attr.data-bs-theme]': 'theme.theme()' },
   template: `
-    <h1>{{ id() ? 'Modifier le profil' : 'Nouveau médecin' }}</h1>
+    <div class="bandeau mb-4">
+      <h1 class="h3 mb-1"><i class="bi me-2" [class]="id() ? 'bi-pencil-square' : 'bi-person-plus'"></i>{{ id() ? 'Modifier le profil' : 'Nouveau médecin' }}</h1>
+      <div class="sous-titre">Informations visibles par les patients</div>
+    </div>
     @if (pret()) {
-      <form class="fiche-form" [formGroup]="form" (ngSubmit)="enregistrer()">
-        <div class="grille">
-          <label>Prénom <input id="p-prenom" formControlName="prenom" /></label>
-          <label>Nom <input id="p-nom" formControlName="nom" /></label>
-          <label>E-mail <input id="p-email" type="email" formControlName="email" /></label>
-          <label>Téléphone (facultatif) <input id="p-telephone" type="tel" formControlName="telephone" placeholder="+216 71 000 000" /></label>
-          <label>Spécialité
-            <select id="p-specialite" formControlName="specialiteId">
-              <option [ngValue]="0" disabled>Choisir</option>
-              @for (s of specialites(); track s.id) { <option [ngValue]="s.id">{{ s.libelle }}</option> }
-            </select>
-          </label>
-          <label>Ville <input id="p-ville" formControlName="ville" /></label>
-          <label>Tarif en dinars (facultatif) <input id="p-tarif" type="number" min="0" step="0.01" formControlName="tarifConsultation" /></label>
-          <label>Durée d'une consultation (minutes) <input id="p-duree" type="number" min="5" max="240" formControlName="dureeConsultationMinutes" /></label>
-        </div>
-        <label>Adresse du cabinet (facultatif) <input id="p-adresse" formControlName="adresseCabinet" /></label>
-        <label>Biographie (facultatif) <textarea id="p-bio" rows="4" formControlName="biographie"></textarea></label>
-        @if (auth.admin()) {
-          <label>Identifiant du compte Keycloak (facultatif) <input id="p-compte" formControlName="utilisateurId" />
-            <small>Relie le profil au compte du médecin, qui pourra alors gérer son planning.</small></label>
-        }
-        @if (form.invalid && form.touched) {
-          <p class="alerte" role="alert">À corriger : {{ invalides() }}.</p>
-        }
-        @if (erreur(); as e) { <p class="alerte" role="alert">{{ e }}</p> }
-        <div class="actions">
-          <button type="submit" [disabled]="occupe()">Enregistrer</button>
-          <a class="bouton secondaire" [routerLink]="id() ? ['/medecins', id()] : ['/medecins']">Annuler</a>
-        </div>
-      </form>
-    } @else if (erreur()) { <p class="alerte" role="alert">{{ erreur() }}</p> } @else { <p role="status">Chargement…</p> }
+      <div class="card border-0 shadow-sm">
+        <form class="card-body" [formGroup]="form" (ngSubmit)="enregistrer()" novalidate>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label" for="p-prenom">Prénom <span class="text-danger">*</span></label>
+              <input id="p-prenom" class="form-control" formControlName="prenom" [class.is-invalid]="invalide('prenom')" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="p-nom">Nom <span class="text-danger">*</span></label>
+              <input id="p-nom" class="form-control" formControlName="nom" [class.is-invalid]="invalide('nom')" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="p-email">E-mail <span class="text-danger">*</span></label>
+              <input id="p-email" class="form-control" type="email" formControlName="email" [class.is-invalid]="invalide('email')" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="p-telephone">Téléphone</label>
+              <input id="p-telephone" class="form-control" type="tel" placeholder="+216 71 000 000" formControlName="telephone" [class.is-invalid]="invalide('telephone')" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="p-specialite">Spécialité <span class="text-danger">*</span></label>
+              <select id="p-specialite" class="form-select" formControlName="specialiteId" [class.is-invalid]="invalide('specialiteId')">
+                <option [ngValue]="0" disabled>Choisir</option>
+                @for (s of specialites(); track s.id) { <option [ngValue]="s.id">{{ s.libelle }}</option> }
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="p-ville">Ville <span class="text-danger">*</span></label>
+              <input id="p-ville" class="form-control" formControlName="ville" [class.is-invalid]="invalide('ville')" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="p-tarif">Tarif (dinars)</label>
+              <input id="p-tarif" class="form-control" type="number" min="0" step="0.01" formControlName="tarifConsultation" [class.is-invalid]="invalide('tarifConsultation')" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="p-duree">Durée d'une consultation (minutes) <span class="text-danger">*</span></label>
+              <input id="p-duree" class="form-control" type="number" min="5" max="240" formControlName="dureeConsultationMinutes" [class.is-invalid]="invalide('dureeConsultationMinutes')" />
+            </div>
+            <div class="col-12">
+              <label class="form-label" for="p-adresse">Adresse du cabinet</label>
+              <input id="p-adresse" class="form-control" formControlName="adresseCabinet" [class.is-invalid]="invalide('adresseCabinet')" />
+            </div>
+            <div class="col-12">
+              <label class="form-label" for="p-bio">Biographie</label>
+              <textarea id="p-bio" class="form-control" rows="4" formControlName="biographie" [class.is-invalid]="invalide('biographie')"></textarea>
+            </div>
+            @if (auth.admin()) {
+            <div class="col-12">
+              <label class="form-label" for="p-compte">Identifiant du compte Keycloak</label>
+              <input id="p-compte" class="form-control" formControlName="utilisateurId" [class.is-invalid]="invalide('utilisateurId')" />
+              <div class="form-text">Relie le profil au compte du médecin, qui pourra alors gérer son planning.</div>
+            </div>
+            }
+          </div>
+          @if (form.invalid && form.touched) { <div class="alert alert-danger py-2 mt-3 mb-0" role="alert">À corriger : {{ invalides() }}.</div> }
+          @if (erreur(); as e) { <div class="alert alert-danger py-2 mt-3 mb-0" role="alert">{{ e }}</div> }
+          <div class="d-flex justify-content-end gap-2 mt-4">
+            <a class="btn btn-outline-secondary" [routerLink]="id() ? ['/medecins', id()] : ['/medecins']">Annuler</a>
+            <button type="submit" class="btn btn-primary" [disabled]="occupe()"><i class="bi bi-save me-1"></i>Enregistrer</button>
+          </div>
+        </form>
+      </div>
+    } @else if (erreur()) { <div class="alert alert-danger" role="alert"><i class="bi bi-exclamation-octagon me-2"></i>{{ erreur() }}</div> }
+    @else { <app-chargement texte="Chargement du profil…" /> }
   `,
 })
 export class Profil implements OnInit {
   readonly id = input<string>();
   protected readonly auth = inject(AuthService);
+  protected readonly theme = inject(ThemeService);
   private readonly api = inject(ApiService);
   private readonly router = inject(Router);
 
@@ -103,6 +142,11 @@ export class Profil implements OnInit {
       },
       error: erreur,
     });
+  }
+
+  protected invalide(champ: string): boolean {
+    const c = this.form.get(champ);
+    return !!c && c.invalid && c.touched;
   }
 
   protected invalides(): string {

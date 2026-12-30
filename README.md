@@ -10,7 +10,7 @@ domaine métier, chacun avec sa propre base de données.
 
 | Membre | Microservice |
 |---|---|
-| Khalil Ben Othmen | Gestion des Utilisateurs (`utilisateurs-service`) |
+| Khalil Ben Othmen | **Gestion des Utilisateurs (`utilisateurs-service`)** — implémenté dans ce dépôt |
 | Salma Lahmer | **Médecins et Disponibilités (`medecins-service`)** — implémenté dans ce dépôt |
 | Fatma Ben Tarjem | Rendez-vous (`rendezvous-service`) |
 | Hiba Ghrandi | **Gestion des Dossiers Patients (`dossiers-patients-service`)** — implémenté dans ce dépôt |
@@ -27,7 +27,8 @@ Angular ──► API Gateway (:8085) ──lb://──► microservices Spring 
 Diagramme complet : [Documentation/Diagrams/architecture.md](Documentation/Diagrams/architecture.md) ·
 dossier de conception du microservice Médecins :
 [Documentation/medecins-service.md](Documentation/medecins-service.md) ·
-du microservice Dossiers patients : [Documentation/dossiers-patients-service.md](Documentation/dossiers-patients-service.md).
+du microservice Dossiers patients : [Documentation/dossiers-patients-service.md](Documentation/dossiers-patients-service.md) ·
+du microservice Utilisateurs : [Documentation/utilisateurs-service.md](Documentation/utilisateurs-service.md).
 
 | Composant | Technologie | Port |
 |---|---|---|
@@ -39,6 +40,7 @@ du microservice Dossiers patients : [Documentation/dossiers-patients-service.md]
 | Traces | Zipkin 3 (Micrometer Tracing) | 9411 |
 | medecins-service | Spring Boot 3.5, Java 17, PostgreSQL 16, Flyway, OpenFeign, AMQP | 8081 |
 | dossiers-patients-service | Spring Boot 3.5, Java 17, MySQL 8.4, OpenFeign, AMQP | 8084 (interne, via la Gateway) |
+| utilisateurs-service | Spring Boot 3.5, Java 17, PostgreSQL 16, Flyway, API d'administration Keycloak, AMQP | 8086 (interne, via la Gateway) |
 
 ## Structure du dépôt
 
@@ -47,6 +49,7 @@ MediBook/
 ├── Backend/
 │   ├── medecins-service/      microservice Médecins et Disponibilités
 │   ├── dossiers-patients-service/  microservice Dossiers patients
+│   ├── utilisateurs-service/  microservice Gestion des Utilisateurs
 │   ├── api-gateway/           point d'entrée unique
 │   ├── eureka-server/         annuaire des services
 │   └── config-server/         configuration centralisée (config/*.yml)
@@ -58,6 +61,7 @@ MediBook/
 │   ├── Dossier-technique-medecins-service.docx   dossier technique (Word)
 │   ├── medecins-service.md    dossier de conception du microservice Médecins
 │   ├── dossiers-patients-service.md  dossier de conception du microservice Dossiers patients
+│   ├── utilisateurs-service.md  dossier de conception du microservice Utilisateurs
 │   └── tests-integration/     test réel Dossiers patients ↔ Médecins
 ├── docker/                    realm Keycloak importé, script d'init PostgreSQL
 ├── docker-compose.yml
@@ -97,6 +101,10 @@ Comptes du realm `medibook` (mot de passe `password`) : `admin1` (ADMIN), `dr.be
 `patient1` et `patient2` (PATIENT) ; client à compte de service `rendezvous-service` (rôle SERVICE, secret
 `medibook-rendezvous-secret`). Des médecins et créneaux de démonstration sont créés au premier démarrage.
 
+Un patient peut aussi créer son compte : `POST http://localhost:8085/api/auth/inscription`.
+Si Keycloak tournait déjà avant l'ajout de `utilisateurs-service`, le recréer pour relire le realm :
+`docker compose up -d --force-recreate keycloak`.
+
 Obtenir un jeton puis appeler l'API :
 
 ```bash
@@ -127,7 +135,8 @@ d'un Keycloak sur `localhost:8099` (realm `medibook`).
 ```bash
 cd Backend/medecins-service && mvn test   # 27 tests : PostgreSQL et broker AMQP embarqués, WireMock
 cd Backend/dossiers-patients-service && mvn test   # 45 tests : H2, faux serveur HTTP, sécurité, messages
-cd Backend/api-gateway      && mvn test   # 15 tests : sécurité, repli, rate limiting
+cd Backend/api-gateway      && mvn test   # 18 tests : sécurité, repli, rate limiting
+cd Backend/utilisateurs-service && mvn test   # 9 tests : règles métier, droits, contrat JSON
 cd Frontend                 && npm test -- --watch=false   # 27 tests
 ```
 

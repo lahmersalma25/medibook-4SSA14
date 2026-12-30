@@ -55,6 +55,13 @@ public class SecurityConfig {
                         .pathMatchers(HttpMethod.GET, "/api/dossiers-patients/**", "/api/consultations/**")
                             .hasAnyRole("PATIENT", "MEDECIN")
                         .pathMatchers("/api/dossiers-patients/**", "/api/consultations/**").hasRole("MEDECIN")
+                        // ---- utilisateurs : inscription et connexion publiques, administration réservée à ADMIN ;
+                        //      le service vérifie ensuite qu'un patient ne lit et ne modifie que son compte
+                        .pathMatchers(HttpMethod.POST, "/api/auth/**").permitAll()
+                        .pathMatchers(HttpMethod.GET, "/api/utilisateurs").hasRole("ADMIN")
+                        .pathMatchers(HttpMethod.POST, "/api/utilisateurs/**").hasRole("ADMIN")
+                        .pathMatchers(HttpMethod.PATCH, "/api/utilisateurs/**").hasRole("ADMIN")
+                        .pathMatchers(HttpMethod.DELETE, "/api/utilisateurs/**").hasRole("ADMIN")
                         .anyExchange().authenticated())
                 .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtConverter())))
                 .build();

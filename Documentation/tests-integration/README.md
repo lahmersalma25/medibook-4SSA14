@@ -1,7 +1,7 @@
-# Test d'intégration Dossiers patients ↔ Médecins
+# Test d'intégration Dossiers patients ↔ Médecins et Utilisateurs
 
-Tout est réel : les deux services, la Gateway, Eureka, Keycloak, RabbitMQ, PostgreSQL et MySQL.
-Seuls **utilisateurs-service et rendezvous-service sont simulés** (`stubs-collegues.mjs`), car ils ne sont pas encore dans le dépôt.
+Tout est réel : les trois services, la Gateway, Eureka, Keycloak, RabbitMQ, PostgreSQL et MySQL.
+Seul **rendezvous-service est simulé** (`stubs-collegues.mjs`), car il n'est pas encore dans le dépôt.
 
 Node.js 22 ou plus, depuis la racine du projet :
 

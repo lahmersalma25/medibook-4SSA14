@@ -19,6 +19,9 @@ services:
   dossiers-patients-service:
     environment:
       JAVA_TOOL_OPTIONS: "-Xmx192m -XX:+UseSerialGC"
+  utilisateurs-service:
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xmx192m -XX:+UseSerialGC"
   api-gateway:
     environment:
       JAVA_TOOL_OPTIONS: "-Xmx128m -XX:+UseSerialGC"

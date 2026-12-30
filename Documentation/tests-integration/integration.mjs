@@ -1,6 +1,6 @@
-// Intégration RÉELLE dossiers-patients-service (Hiba) <-> medecins-service (Salma), sur Docker :
+// Intégration RÉELLE dossiers-patients-service (Hiba) <-> medecins-service (Salma) et utilisateurs-service (Khalil), sur Docker :
 // Keycloak, Gateway, Eureka, RabbitMQ, PostgreSQL et MySQL réels.
-// Seuls utilisateurs-service et rendezvous-service sont simulés (stubs-collegues.mjs, à lancer avant).
+// Seul rendezvous-service est simulé (stubs-collegues.mjs, à lancer avant).
 // Usage : node integration.mjs            tous les contrôles
 //         node integration.mjs --panne    ajoute l'arrêt puis le redémarrage de medecins-service
 import { execSync } from 'node:child_process';
@@ -49,6 +49,11 @@ let d = await api('POST', '/api/dossiers-patients', med, { patientId: 501, group
 if (d.s === 409) d = await api('GET', '/api/dossiers-patients/patient/501', med);
 verif('Dossier du patient 501 créé ou déjà présent', [200, 201].includes(d.s), `statut ${d.s}`);
 const id = d.j.id;
+const inconnu = await api('POST', '/api/dossiers-patients', med, { patientId: 999999 });
+verif('Patient inconnu du VRAI utilisateurs-service → 404', inconnu.s === 404, inconnu.j.message);
+const comptes = (await api('GET', '/api/utilisateurs?role=ADMIN', admin)).j.content;
+const pasPatient = await api('POST', '/api/dossiers-patients', med, { patientId: comptes[0].id });
+verif('Compte ADMIN refusé comme patient', pasPatient.s === 400, pasPatient.j.message);
 const consulter = (x) => api('POST', `/api/dossiers-patients/${id}/consultations`, med,
   { medecinId: moi.id, dateConsultation: '2026-12-29T10:30:00', motif: 'Contrôle (fictif)', ...x });
 const nombre = async () => (await api('GET', `/api/dossiers-patients/${id}/consultations`, med)).j.length;

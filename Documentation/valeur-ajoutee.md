@@ -10,7 +10,7 @@ Fichier : `.github/workflows/ci.yml`. À chaque push sur `main` ou `hiba-ghrandi
 | Front-end | Tests et build Angular |
 | Intégration | Construit toutes les images, démarre la pile avec Docker Compose, puis lance `tests-integration/integration.mjs --panne` et `monitoring.mjs` |
 
-L'intégration ne démarre que si tous les tests passent. utilisateurs-service et rendezvous-service y sont simulés.
+L'intégration ne démarre que si tous les tests passent. Seul rendezvous-service y est simulé.
 Il s'agit d'intégration continue (CI) : aucun déploiement automatique n'est fait.
 
 ## 2. Surveillance (Prometheus et Grafana)

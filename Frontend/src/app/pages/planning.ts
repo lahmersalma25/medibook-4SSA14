@@ -5,9 +5,11 @@ import { Router, RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
 import { ApiService } from '../core/api';
 import { AuthService } from '../core/auth';
+import { ThemeService } from '../core/theme.service';
 import { depuisIso, heure, isoLocal, lundiCourant, plusJours } from '../core/dates';
 import { messageErreur } from '../core/erreurs';
 import { Creneau, Medecin, Statut } from '../core/modeles';
+import { ChargementComponent } from '../shared/chargement.component';
 import { Modale } from '../shared/modale';
 
 type Fenetre = 'creneau' | 'ajout' | 'lot' | 'suppression' | null;
@@ -20,7 +22,8 @@ const JOURS = [
 /** Profil et semaine d'un médecin : lecture pour tous, gestion pour le propriétaire et l'administrateur. */
 @Component({
   selector: 'app-planning',
-  imports: [ReactiveFormsModule, RouterLink, DatePipe, DecimalPipe, NgTemplateOutlet, Modale],
+  imports: [ReactiveFormsModule, RouterLink, DatePipe, DecimalPipe, NgTemplateOutlet, ChargementComponent, Modale],
+  host: { class: 'd-block', '[attr.data-bs-theme]': 'theme.theme()' },
   templateUrl: './planning.html',
 })
 export class Planning implements OnInit {
@@ -31,6 +34,7 @@ export class Planning implements OnInit {
   private readonly router = inject(Router);
   private readonly fb = inject(FormBuilder).nonNullable;
   protected readonly auth = inject(AuthService);
+  protected readonly theme = inject(ThemeService);
 
   protected readonly heure = heure;
   protected readonly jours = JOURS;
@@ -56,7 +60,15 @@ export class Planning implements OnInit {
       date, jour: depuisIso(date), creneaux: (this.creneaux() ?? []).filter((c) => c.date === date),
     })),
   );
-  protected readonly libres = computed(() => (this.creneaux() ?? []).filter((c) => c.statut === 'LIBRE').length);
+  protected readonly stats = computed(() => {
+    const nombre = (s: Statut) => (this.creneaux() ?? []).filter((c) => c.statut === s).length;
+    return [
+      { libelle: 'Créneaux cette semaine', valeur: this.creneaux()?.length ?? 0, icone: 'bi-calendar-week', couleur: 'primary' },
+      { libelle: 'Libres', valeur: nombre('LIBRE'), icone: 'bi-calendar-check', couleur: 'success' },
+      { libelle: 'Réservés', valeur: nombre('RESERVEE'), icone: 'bi-person-check', couleur: 'warning' },
+      { libelle: 'Bloqués', valeur: nombre('BLOQUEE'), icone: 'bi-slash-circle', couleur: 'danger' },
+    ];
+  });
 
   protected readonly formCreneau = this.fb.group({
     date: ['', Validators.required], heureDebut: ['', Validators.required], heureFin: ['', Validators.required], motif: '',
