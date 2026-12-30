@@ -1,0 +1,79 @@
+# Intégration continue : tests de chaque module, puis démarrage réel de la pile Docker.
+name: CI
+
+on:
+  push:
+    branches: [main, salma-lahmer]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Tests ${{ matrix.module }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        module: [medecins-service, api-gateway, dossiers-patients-service, eureka-server, config-server]
+    defaults:
+      run:
+        working-directory: Backend/${{ matrix.module }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: maven
+          cache-dependency-path: Backend/${{ matrix.module }}/pom.xml
+      - run: mvn -B -ntp package
+
+  frontend:
+    name: Tests et build Angular
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: Frontend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: Frontend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm test -- --watch=false
+      - run: npm run build
+
+  docker:
+    name: Pile Docker et supervision
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      COMPOSE_FILE: docker-compose.yml:docker-compose.monitoring.yml
+    steps:
+      - uses: actions/checkout@v5
+      - name: Vérifier la configuration Prometheus
+        run: >-
+          docker run --rm --entrypoint promtool -v "$PWD/docker/prometheus:/etc/prometheus:ro"
+          prom/prometheus:v3.16.0 check config /etc/prometheus/prometheus.yml
+      - name: Construire et démarrer les conteneurs
+        run: docker compose up -d --build
+      - name: Vérifier la Gateway, la sécurité et la supervision
+        run: bash .github/scripts/verifier-pile.sh
+      - name: Logs en cas d'échec
+        if: failure()
+        run: docker compose ps -a && docker compose logs --tail=80
+      - name: Arrêter les conteneurs
+        if: always()
+        run: docker compose down -v
