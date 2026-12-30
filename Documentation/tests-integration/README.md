@@ -7,6 +7,7 @@ Node.js 22 ou plus, depuis la racine du projet :
 ```bash
 docker compose up -d --build
 node Documentation/tests-integration/rendezvous.mjs --suivi
+node Documentation/tests-integration/donnees-demo.mjs   # données fictives pour la démonstration (relançable)
 node Documentation/tests-integration/integration.mjs --panne
 ```
 

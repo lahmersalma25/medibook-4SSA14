@@ -54,7 +54,7 @@ const c = await consulter({ diagnostic: 'Diagnostic fictif' });
 verif('Médecin existant → consultation 201', c.s === 201, `statut ${c.s} ${c.s === 201 ? '' : JSON.stringify(c.j)}`);
 let r = await consulter({ medecinId: 999999 });
 verif('Médecin inconnu de medecins-service → 404', r.s === 404, r.j.message);
-const autre = (await api('GET', '/api/medecins?size=100', admin)).j.content.find((m) => !m.utilisateurId);
+const autre = (await api('GET', '/api/medecins?size=100', admin)).j.content.find((m) => m.id !== moi.id);
 await api('PATCH', `/api/medecins/${autre.id}/statut`, admin, { actif: false });
 r = await consulter({ medecinId: autre.id });
 await api('PATCH', `/api/medecins/${autre.id}/statut`, admin, { actif: true });
