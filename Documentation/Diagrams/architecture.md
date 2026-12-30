@@ -1,5 +1,15 @@
 # Diagramme d'architecture final — MediBook
 
+Vue d'ensemble, celle de la présentation :
+
+![Architecture finale](architecture.png)
+
+Qui annonce et qui écoute sur RabbitMQ :
+
+![Échanges et files RabbitMQ](rabbitmq.png)
+
+Version détaillée, avec tous les appels :
+
 ```mermaid
 flowchart LR
     Angular["Front-end Angular<br/>:4200"] -->|HTTP + JWT| GW

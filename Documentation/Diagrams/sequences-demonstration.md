@@ -2,6 +2,8 @@
 
 ## 1. Un patient réserve un créneau
 
+![Séquence de la réservation](sequence-1-reservation.png)
+
 OpenFeign pour vérifier, PostgreSQL pour départager deux patients, RabbitMQ pour prévenir les autres services.
 
 ```mermaid
@@ -37,6 +39,8 @@ sequenceDiagram
 ```
 
 ## 2. Le médecin répond, puis termine la consultation
+
+![Séquence de fin de consultation](sequence-2-fin-de-consultation.png)
 
 ```mermaid
 sequenceDiagram
@@ -91,6 +95,8 @@ sequenceDiagram
 
 ## 4. Contrôle d'accès
 
+![Séquence des accès refusés](sequence-4-acces-refuses.png)
+
 ```mermaid
 sequenceDiagram
     actor C as Client
@@ -106,6 +112,8 @@ sequenceDiagram
 ```
 
 ## 5. Panne de medecins-service
+
+![Séquence de panne](sequence-5-panne-medecins.png)
 
 ```mermaid
 sequenceDiagram
