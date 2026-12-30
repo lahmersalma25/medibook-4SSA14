@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 class RendezVousTest {
+    @org.springframework.test.context.bean.override.mockito.MockitoBean ServicesDistants distant;
     @Autowired MockMvc mvc;
     static final String API = "/api/rendezvous";
     static final String DEMANDE = """
@@ -19,6 +20,8 @@ class RendezVousTest {
         """;
 
     @Test void reservationEtAnnulation() throws Exception {
+        org.mockito.Mockito.when(distant.verifier(org.mockito.ArgumentMatchers.any()))
+                .thenAnswer(i -> i.getArgument(0));
         mvc.perform(post(API).contentType("application/json").content(DEMANDE))
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.statut").value("EN_ATTENTE"));
         mvc.perform(post(API).contentType("application/json").content(DEMANDE)).andExpect(status().isConflict());

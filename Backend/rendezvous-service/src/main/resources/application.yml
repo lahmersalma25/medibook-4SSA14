@@ -1,6 +1,13 @@
 server:
   port: 8087
 spring:
+  cloud:
+    openfeign:
+      client:
+        config:
+          default:
+            connectTimeout: 1500
+            readTimeout: 3000
   config:
     import: optional:configserver:${CONFIG_SERVER_URL:http://localhost:8888}
   application:
