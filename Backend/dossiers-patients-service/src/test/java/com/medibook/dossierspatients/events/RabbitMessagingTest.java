@@ -38,7 +38,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.after;
+import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -154,7 +155,7 @@ class RabbitMessagingTest {
                 .andExpect(status().isCreated());
 
         ArgumentCaptor<Object> payload = ArgumentCaptor.forClass(Object.class);
-        verify(rabbitTemplate).convertAndSend(eq("medibook.dossiers.exchange"), eq("consultation.ajoutee"),
+        verify(rabbitTemplate, timeout(5000)).convertAndSend(eq("medibook.dossiers.exchange"), eq("consultation.ajoutee"),
                 payload.capture(), any(org.springframework.amqp.core.MessagePostProcessor.class));
         ConsultationAjouteeEvent event = (ConsultationAjouteeEvent) payload.getValue();
         assertEquals(205L, event.medecinId());
@@ -168,7 +169,7 @@ class RabbitMessagingTest {
         mvc.perform(post("/api/dossiers-patients/{id}/consultations", dossierId).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"medecinId\":999,\"dateConsultation\":\"2026-12-10T10:30:00\",\"motif\":\"x\"}"))
                 .andExpect(status().isNotFound());
-        verify(rabbitTemplate, never()).convertAndSend(any(String.class), any(String.class), any(Object.class),
+        verify(rabbitTemplate, after(500).never()).convertAndSend(any(String.class), any(String.class), any(Object.class),
                 any(org.springframework.amqp.core.MessagePostProcessor.class));
     }
 

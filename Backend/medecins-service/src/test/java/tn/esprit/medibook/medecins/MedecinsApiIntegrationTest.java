@@ -139,7 +139,7 @@ class MedecinsApiIntegrationTest extends IntegrationTest {
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.type").value("https://medibook.tn/problemes/ressource-introuvable"));
 
-        verify(rabbitTemplate).convertAndSend(eq(RabbitConfig.EXCHANGE_MEDECINS), eq("medecin.cree"),
+        verify(rabbitTemplate, timeout(5000)).convertAndSend(eq(RabbitConfig.EXCHANGE_MEDECINS), eq("medecin.cree"),
                 any(MedecinEvenement.class), any(MessagePostProcessor.class));
     }
 
@@ -253,7 +253,7 @@ class MedecinsApiIntegrationTest extends IntegrationTest {
                 .andExpect(jsonPath("$.rendezVousId").doesNotExist());
 
         ArgumentCaptor<Object> evenements = ArgumentCaptor.forClass(Object.class);
-        verify(rabbitTemplate, atLeast(2)).convertAndSend(eq(RabbitConfig.EXCHANGE_MEDECINS), startsWith("disponibilite."),
+        verify(rabbitTemplate, timeout(5000).atLeast(2)).convertAndSend(eq(RabbitConfig.EXCHANGE_MEDECINS), startsWith("disponibilite."),
                 evenements.capture(), any(MessagePostProcessor.class));
         assertThat(evenements.getAllValues()).extracting(e -> ((DisponibiliteEvenement) e).type())
                 .containsExactly("disponibilite.reservee", "disponibilite.annulee");

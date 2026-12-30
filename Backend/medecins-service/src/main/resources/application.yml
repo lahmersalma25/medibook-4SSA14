@@ -110,6 +110,8 @@ management:
   health:
     circuitbreakers:
       enabled: true
+    rabbit:
+      enabled: false               # sans RabbitMQ, le service répond encore : il doit rester UP dans Eureka
   metrics:
     distribution:
       percentiles-histogram:
