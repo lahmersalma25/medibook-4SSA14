@@ -1,7 +1,7 @@
 # Surveillance : Prometheus lit les métriques des services, Grafana les affiche.
 # Usage : docker compose -f docker-compose.yml -f docker-compose.monitoring.yml up -d --build
 #   Prometheus  http://localhost:9090
-#   Grafana     http://localhost:3000   (admin / medibook, compte de démonstration)
+#   Grafana     http://localhost:3000   (admin / admin, compte de démonstration)
 services:
   prometheus:
     image: prom/prometheus:v3.5.0
@@ -12,6 +12,7 @@ services:
     volumes:
       - ./docker/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - ./docker/monitoring/alertes.yml:/etc/prometheus/alertes.yml:ro
+      - ./docker/prometheus/alertes.yml:/etc/prometheus/alertes-medecins.yml:ro   # alertes propres à medecins-service
       - prometheus_data:/prometheus
     ports:
       - "127.0.0.1:9090:9090"
@@ -21,15 +22,16 @@ services:
     image: grafana/grafana:12.1.1
     container_name: medibook-grafana
     environment:
-      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-medibook}   # valeur de démonstration, à surcharger dans .env
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}   # valeur de démonstration, à surcharger dans .env
       GF_ANALYTICS_REPORTING_ENABLED: "false"
       GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
       GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
       GF_PLUGINS_PREINSTALL_DISABLED: "true"
-      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/medibook.json
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/equipe/medibook.json
     volumes:
       - ./docker/monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
-      - ./docker/monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - ./docker/monitoring/grafana/dashboards:/var/lib/grafana/dashboards/equipe:ro
+      - ./docker/grafana/dashboards:/var/lib/grafana/dashboards/medecins:ro
     ports:
       - "127.0.0.1:3000:3000"
     depends_on:

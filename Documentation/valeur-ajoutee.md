@@ -2,13 +2,13 @@
 
 ## 1. Intégration continue (GitHub Actions)
 
-Fichier : `.github/workflows/ci.yml`. À chaque push sur `main` ou `hiba-ghrandi`, et à chaque pull request, GitHub lance :
+Fichier : `.github/workflows/ci.yml`. À chaque push sur `main` ou sur la branche d'un membre, et à chaque pull request, GitHub lance :
 
 | Étape | Ce qui est fait |
 |---|---|
 | Tests backend | Compilation et tests de chaque microservice, en parallèle |
 | Front-end | Tests et build Angular |
-| Intégration | Construit toutes les images, démarre la pile avec Docker Compose, puis lance `tests-integration/integration.mjs --panne` et `monitoring.mjs` |
+| Intégration | Construit toutes les images, démarre la pile avec Docker Compose, puis lance `tests-integration/integration.mjs --panne`, `monitoring.mjs` et `.github/scripts/verifier-pile.sh` |
 
 L'intégration ne démarre que si tous les tests passent. Seul rendezvous-service y est simulé.
 Il s'agit d'intégration continue (CI) : aucun déploiement automatique n'est fait.
@@ -33,11 +33,13 @@ conteneurs ; 3 à 4 Go sont plus confortables.
 | Outil | Adresse | Compte |
 |---|---|---|
 | Prometheus | <http://localhost:9090> | aucun |
-| Grafana | <http://localhost:3000> | `admin` / `medibook` (démonstration, variable `GRAFANA_PASSWORD`) |
+| Grafana | <http://localhost:3000> | `admin` / `admin` (démonstration, variable `GRAFANA_PASSWORD`) |
 
 - **Prometheus** interroge chaque service toutes les 10 secondes et garde l'historique 2 jours.
 - **Grafana** affiche le tableau « MediBook - Surveillance » : état des services, trafic, erreurs, temps de réponse,
   mémoire, messages RabbitMQ en attente et nombre de consultations ajoutées.
+- Le tableau « Médecins et Disponibilités » (`docker/grafana/dashboards`) et les alertes `docker/prometheus/alertes.yml`
+  de medecins-service sont chargés dans la même pile.
 - **Alertes** (`docker/monitoring/alertes.yml`) : service arrêté, erreurs 5xx, messages dans une DLQ. Elles sont visibles
   dans Prometheus, onglet *Alerts* ; aucun e-mail n'est envoyé.
 

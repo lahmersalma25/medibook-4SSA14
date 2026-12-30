@@ -134,6 +134,13 @@ rejoués à l'infini. C'est le consumer qui déclare sa queue ; le producer publ
   `traceId`/`spanId` apparaissent dans chaque ligne de log. Vérifié : même `traceId` dans les logs de la Gateway et du
   service pour une même requête.
 
+- **Supervision** (`docker-compose.monitoring.yml`) : **Prometheus** trouve les instances de `medecins-service` dans
+  Eureka et lit `/actuator/prometheus` toutes les 10 s ; **Grafana** affiche le tableau de bord « Médecins et
+  Disponibilités » (requêtes, erreurs 5xx, temps de réponse, conflits 409, mémoire, connexions, circuit breaker).
+  Trois alertes Prometheus : service indisponible, plus de 5 % d'erreurs 5xx, circuit vers Utilisateurs ouvert.
+- **Intégration continue** (`.github/workflows/ci.yml`) : tests de tous les modules, puis démarrage de la pile Docker
+  et contrôle par `.github/scripts/verifier-pile.sh`.
+
 *Activité de veille (chapitre 4) — équivalents d'Actuator :* Node.js — `express-actuator` (`/health`, `/info`,
 `/metrics`) ou `@godaddy/terminus` pour les sondes, `prom-client` pour `/metrics` Prometheus, `eureka-js-client` pour
 l'enregistrement ; Python — `py-healthcheck` / `fastapi-health` pour `/health`, `prometheus-fastapi-instrumentator` ou

@@ -5,6 +5,7 @@ global:
 
 rule_files:
   - alertes.yml
+  - alertes-medecins.yml
 
 scrape_configs:
   - job_name: dossiers-patients-service

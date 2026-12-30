@@ -4,7 +4,7 @@ name: CI MediBook
 
 on:
   push:
-    branches: [main, hiba-ghrandi]
+    branches: [main, hiba-ghrandi, salma-lahmer, khalil-benothman]
   pull_request:
   workflow_dispatch:
 
@@ -84,6 +84,8 @@ jobs:
         run: node Documentation/tests-integration/integration.mjs --panne
       - name: Vérifier que Prometheus voit tous les services
         run: node Documentation/tests-integration/monitoring.mjs
+      - name: Vérifier la sécurité et la supervision de medecins-service
+        run: bash .github/scripts/verifier-pile.sh
       - name: Journaux en cas d'échec
         if: failure()
         run: |

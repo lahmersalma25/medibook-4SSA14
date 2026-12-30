@@ -63,8 +63,10 @@ MediBook/
 │   ├── dossiers-patients-service.md  dossier de conception du microservice Dossiers patients
 │   ├── utilisateurs-service.md  dossier de conception du microservice Utilisateurs
 │   └── tests-integration/     test réel Dossiers patients ↔ Médecins
-├── docker/                    realm Keycloak importé, script d'init PostgreSQL
+├── docker/                    realm Keycloak, script d'init PostgreSQL, configuration Prometheus et Grafana
+├── .github/                   intégration continue (GitHub Actions)
 ├── docker-compose.yml
+├── docker-compose.monitoring.yml  supervision Prometheus + Grafana
 ├── docker-compose.hub.yml     variante Docker Hub / KillerCoda
 └── README.md
 ```
@@ -83,7 +85,7 @@ Sur un poste avec peu de mémoire (Docker Desktop à 2 Go), JVM plafonnées et s
 docker compose -f docker-compose.yml -f docker-compose.leger.yml up -d --build
 ```
 
-Avec la surveillance Prometheus + Grafana ([valeur ajoutée](Documentation/valeur-ajoutee.md)) :
+Avec la surveillance Prometheus + Grafana (Grafana : admin / admin, [valeur ajoutée](Documentation/valeur-ajoutee.md)) :
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.monitoring.yml up -d --build
@@ -139,6 +141,11 @@ cd Backend/api-gateway      && mvn test   # 18 tests : sécurité, repli, rate l
 cd Backend/utilisateurs-service && mvn test   # 9 tests : règles métier, droits, contrat JSON
 cd Frontend                 && npm test -- --watch=false   # 27 tests
 ```
+
+### Intégration continue
+
+À chaque push sur `main` ou sur la branche d'un membre, et à chaque pull request, [GitHub Actions](.github/workflows/ci.yml) lance les
+tests de tous les modules, puis démarre la pile Docker et contrôle les échanges entre services, une panne, les codes 200, 401 et 403, Prometheus et Grafana.
 
 ## Choix techniques principaux
 
