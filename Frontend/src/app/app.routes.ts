@@ -63,9 +63,5 @@ export const routes: Routes = [
     path: 'statistiques', canActivate: [accesGuard], data: { roles: ['ADMIN', 'MEDECIN'] }, title: 'Statistiques - MediBook',
     loadComponent: () => import('./statistiques/statistiques.component').then((m) => m.StatistiquesComponent),
   },
-  {
-    path: 'architecture', title: 'Comment ça marche - MediBook',
-    loadComponent: () => import('./pages/architecture.component').then((m) => m.ArchitectureComponent),
-  },
   { path: '**', redirectTo: '' },
 ];

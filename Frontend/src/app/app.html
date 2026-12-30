@@ -59,11 +59,6 @@
             </a>
           </li>
         }
-        <li class="nav-item">
-          <a class="nav-link" routerLink="/architecture" routerLinkActive="active" (click)="menuOuvert.set(false)">
-            <i class="bi bi-diagram-3 me-1"></i>Comment ça marche
-          </a>
-        </li>
       </ul>
       <button type="button" class="btn btn-primary border-0 me-1" (click)="theme.basculer()"
               [attr.aria-label]="theme.theme() === 'dark' ? 'Passer en thème clair' : 'Passer en thème sombre'"

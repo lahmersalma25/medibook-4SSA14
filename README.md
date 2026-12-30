@@ -118,7 +118,7 @@ Angular ──► API Gateway ──► 5 microservices ──► une base par m
 | dossiers-patients-service | `mvn test` | 47 |
 | analytique-service | `mvn test` | 9 |
 | api-gateway | `mvn test` | 20 |
-| Frontend | `npm test -- --watch=false` | 39 |
+| Frontend | `npm test -- --watch=false` | 37 |
 
 Les scénarios sur la pile réelle sont dans [Documentation/tests-integration](Documentation/tests-integration/README.md).
 Une [collection Postman](Documentation/Postman) existe pour chacun des cinq microservices.
