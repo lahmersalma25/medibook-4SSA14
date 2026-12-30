@@ -4,7 +4,7 @@ name: CI MediBook
 
 on:
   push:
-    branches: [main, hiba-ghrandi, salma-lahmer, khalil-benothman]
+    branches: [main, hiba-ghrandi, salma-lahmer, khalil-benothman, fatma-ben-tarjem]
   pull_request:
   workflow_dispatch:
 
@@ -23,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        service: [eureka-server, config-server, api-gateway, medecins-service, dossiers-patients-service, utilisateurs-service]
+        service: [eureka-server, config-server, api-gateway, medecins-service, dossiers-patients-service, utilisateurs-service, rendezvous-service]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
@@ -60,8 +60,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      # ci.yml : sous Linux, rend la machine hôte (où tourne la simulation) joignable depuis les conteneurs
-      COMPOSE_FILE: docker-compose.yml:docker-compose.leger.yml:docker-compose.monitoring.yml:docker/ci.yml
+      COMPOSE_FILE: docker-compose.yml:docker-compose.leger.yml:docker-compose.monitoring.yml
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -69,8 +68,6 @@ jobs:
           node-version: 24
       - name: Construire les images et démarrer la pile
         run: docker compose up -d --build --wait --wait-timeout 600
-      - name: Simuler rendezvous-service (absent du dépôt)
-        run: nohup node Documentation/tests-integration/stubs-collegues.mjs > stubs.log 2>&1 &
       - name: Attendre l'enregistrement des services dans Eureka
         run: |
           for service in medecins-service dossiers-patients-service utilisateurs-service; do
@@ -91,7 +88,6 @@ jobs:
         run: |
           docker compose ps -a
           docker compose logs --tail 80
-          cat stubs.log
       - name: Arrêter la pile
         if: always()
         run: docker compose down -v

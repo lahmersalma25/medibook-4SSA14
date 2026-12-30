@@ -236,10 +236,55 @@ services:
     restart: unless-stopped
 
   # Autres microservices de l'équipe : à ajouter ici sur le même modèle
-  # (rendezvous-service, notifications-service, analytique-service),
+  # (notifications-service, analytique-service),
   # chacun avec SA propre base de données.
 
   # ------------------------------------------------------------------ point d'entrée unique
+  postgres-rendezvous:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: rendezvous_db
+      POSTGRES_USER: rendezvous
+      POSTGRES_PASSWORD: ${DB_RENDEZVOUS_PASSWORD:-rendezvous}
+    ports:
+      - "127.0.0.1:5435:5432"
+    volumes:
+      - rendezvous_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rendezvous -d rendezvous_db"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  rendezvous-service:
+    build: ./Backend/rendezvous-service
+    image: ${DOCKERHUB_USER:-medibook}/rendezvous-service:1.0.0
+    environment:
+      CONFIG_SERVER_URL: http://config-server:8888
+      EUREKA_URL: http://eureka-server:8761/eureka/
+      DB_RENDEZVOUS_URL: jdbc:postgresql://postgres-rendezvous:5432/rendezvous_db
+      DB_RENDEZVOUS_PASSWORD: ${DB_RENDEZVOUS_PASSWORD:-rendezvous}
+      RABBITMQ_HOST: rabbitmq
+      KEYCLOAK_TOKEN_URL: http://keycloak:8099/realms/medibook/protocol/openid-connect/token
+      KEYCLOAK_ISSUER_URI: http://localhost:8099/realms/medibook
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8099/realms/medibook/protocol/openid-connect/certs
+      RENDEZVOUS_CLIENT_SECRET: ${RENDEZVOUS_CLIENT_SECRET:-medibook-rendezvous-secret}
+    depends_on:
+      postgres-rendezvous:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      config-server:
+        condition: service_healthy
+      keycloak:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8087/actuator/health/readiness"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+
   api-gateway:
     build: ./Backend/api-gateway
     image: ${DOCKERHUB_USER:-medibook}/api-gateway:1.0.0
@@ -276,3 +321,4 @@ volumes:
   medecins_data:
   dossiers_data:
   utilisateurs_data:
+  rendezvous_data:

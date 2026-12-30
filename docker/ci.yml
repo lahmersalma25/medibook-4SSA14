@@ -1,6 +1,0 @@
-# Uniquement pour GitHub Actions (Linux) : host.docker.internal n'y existe pas par défaut.
-services:
-  dossiers-patients-service:
-    extra_hosts: ["host.docker.internal:host-gateway"]
-  medecins-service:
-    extra_hosts: ["host.docker.internal:host-gateway"]

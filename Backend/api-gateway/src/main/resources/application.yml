@@ -51,6 +51,8 @@ resilience4j:
         wait-duration-in-open-state: 15s
   timelimiter:
     instances:
+      rendezvousCB:
+        timeout-duration: 18s
       medecinsCB:
         timeout-duration: 8s
       dossiersCB:
