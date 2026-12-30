@@ -79,6 +79,12 @@ Sur un poste avec peu de mémoire (Docker Desktop à 2 Go), JVM plafonnées et s
 docker compose -f docker-compose.yml -f docker-compose.leger.yml up -d --build
 ```
 
+Avec la surveillance Prometheus + Grafana ([valeur ajoutée](Documentation/valeur-ajoutee.md)) :
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.monitoring.yml up -d --build
+```
+
 Puis : application <http://localhost:4200> · Eureka <http://localhost:8761> · Swagger unifié <http://localhost:8085/swagger-ui.html> ·
 Keycloak <http://localhost:8099> (admin / admin) · RabbitMQ <http://localhost:15672> (guest / guest) ·
 Zipkin <http://localhost:9411> (traces).
@@ -120,7 +126,7 @@ d'un Keycloak sur `localhost:8099` (realm `medibook`).
 
 ```bash
 cd Backend/medecins-service && mvn test   # 27 tests : PostgreSQL et broker AMQP embarqués, WireMock
-cd Backend/dossiers-patients-service && mvn test   # 43 tests : H2, faux serveur HTTP, sécurité, messages
+cd Backend/dossiers-patients-service && mvn test   # 45 tests : H2, faux serveur HTTP, sécurité, messages
 cd Backend/api-gateway      && mvn test   # 15 tests : sécurité, repli, rate limiting
 cd Frontend                 && npm test -- --watch=false   # 27 tests
 ```

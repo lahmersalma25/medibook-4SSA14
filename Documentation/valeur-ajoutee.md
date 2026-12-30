@@ -1,0 +1,61 @@
+# Valeur ajoutée : CI/CD et surveillance
+
+## 1. Intégration continue (GitHub Actions)
+
+Fichier : `.github/workflows/ci.yml`. À chaque push sur `main` ou `hiba-ghrandi`, et à chaque pull request, GitHub lance :
+
+| Étape | Ce qui est fait |
+|---|---|
+| Tests backend | Compilation et tests de chaque microservice, en parallèle |
+| Front-end | Tests et build Angular |
+| Intégration | Construit toutes les images, démarre la pile avec Docker Compose, puis lance `tests-integration/integration.mjs --panne` et `monitoring.mjs` |
+
+L'intégration ne démarre que si tous les tests passent. utilisateurs-service et rendezvous-service y sont simulés.
+Il s'agit d'intégration continue (CI) : aucun déploiement automatique n'est fait.
+
+## 2. Surveillance (Prometheus et Grafana)
+
+```mermaid
+flowchart LR
+    DOS[dossiers-patients-service] -->|/actuator/prometheus| P[Prometheus]
+    MED[medecins-service] -->|/actuator/prometheus| P
+    MQ[RabbitMQ] -->|/metrics/per-object| P
+    P --> G[Grafana]
+```
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.monitoring.yml up -d --build
+```
+
+Si Docker n'a que 2 Go de mémoire, ajouter `-f docker-compose.leger.yml` après `docker-compose.yml` et fermer les autres
+conteneurs ; 3 à 4 Go sont plus confortables.
+
+| Outil | Adresse | Compte |
+|---|---|---|
+| Prometheus | <http://localhost:9090> | aucun |
+| Grafana | <http://localhost:3000> | `admin` / `medibook` (démonstration, variable `GRAFANA_PASSWORD`) |
+
+- **Prometheus** interroge chaque service toutes les 10 secondes et garde l'historique 2 jours.
+- **Grafana** affiche le tableau « MediBook - Surveillance » : état des services, trafic, erreurs, temps de réponse,
+  mémoire, messages RabbitMQ en attente et nombre de consultations ajoutées.
+- **Alertes** (`docker/monitoring/alertes.yml`) : service arrêté, erreurs 5xx, messages dans une DLQ. Elles sont visibles
+  dans Prometheus, onglet *Alerts* ; aucun e-mail n'est envoyé.
+
+### Indicateur métier
+
+`ConsultationMetrics` compte les consultations **après** l'enregistrement en base. C'est un simple total : ni patient, ni
+donnée médicale. Le compteur repart de zéro au redémarrage du service.
+
+### Sécurité
+
+`/actuator/prometheus` est lisible sans jeton, comme dans medecins-service : il ne contient que des chiffres techniques.
+dossiers-patients-service n'a pas de port publié et la Gateway ne route pas cette adresse. Les autres métriques Actuator
+restent réservées à l'ADMIN. Prometheus et Grafana n'écoutent que sur `127.0.0.1`.
+
+## 3. Démonstration
+
+Vérification automatique : `node Documentation/tests-integration/monitoring.mjs`.
+
+1. Ouvrir Grafana, puis ajouter une consultation dans l'application : le compteur augmente.
+2. `docker compose stop medecins-service` : l'état passe à « ARRÊTÉ », puis l'alerte se déclenche après 30 secondes.
+3. `docker compose start medecins-service` : l'état redevient « EN MARCHE ».
