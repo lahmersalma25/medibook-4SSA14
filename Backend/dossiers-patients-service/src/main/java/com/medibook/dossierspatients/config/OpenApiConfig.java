@@ -30,6 +30,10 @@ public class OpenApiConfig {
                 if (operation.getRequestBody() != null) {
                     reponses.putIfAbsent("400", new ApiResponse().description("Données invalides"));
                 }
+                // Les réponses sont toujours en JSON (Swagger affiche */* par défaut)
+                reponses.values().stream().map(ApiResponse::getContent)
+                        .filter(contenu -> contenu != null && contenu.containsKey("*/*"))
+                        .forEach(contenu -> contenu.addMediaType("application/json", contenu.remove("*/*")));
                 // Toutes les erreurs, sauf 401 (sans corps), ont le même format JSON
                 reponses.forEach((code, reponse) -> {
                     if (!code.startsWith("2") && !code.equals("401")) {

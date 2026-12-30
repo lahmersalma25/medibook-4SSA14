@@ -19,7 +19,7 @@ public class DossierPatientRequestDto {
 
     @NotNull(message = "L'identifiant du patient est obligatoire")
     @Positive(message = "L'identifiant du patient doit être strictement positif")
-    @Schema(description = "Identifiant du patient issu du microservice utilisateurs", example = "101")
+    @Schema(description = "Identifiant du patient issu du microservice utilisateurs", example = "501")
     private Long patientId;
 
     @Pattern(

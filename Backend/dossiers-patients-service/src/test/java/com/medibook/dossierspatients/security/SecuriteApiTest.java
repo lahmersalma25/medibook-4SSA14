@@ -172,4 +172,15 @@ class SecuriteApiTest {
             doc.andExpect(jsonPath(lecture + "['" + code + "']").exists());
         }
     }
+
+    @Test
+    void swagger_decritParametresReponsesEtRoles() throws Exception {
+        String lecture = "$.paths['/api/dossiers-patients/{id}'].get";
+        mvc.perform(get("/v3/api-docs")).andExpect(status().isOk())
+                .andExpect(jsonPath(lecture + ".description").value("Rôles : MEDECIN, ou le PATIENT concerné."))
+                .andExpect(jsonPath(lecture + ".parameters[0].description").value("Identifiant du dossier"))
+                .andExpect(jsonPath(lecture + ".responses['200'].content['application/json']").exists())
+                .andExpect(jsonPath("$.components.schemas.ConsultationRequestDto.example.medecinId").value(1))
+                .andExpect(jsonPath("$.components.schemas.ConsultationResponseDto.properties.motif.description").exists());
+    }
 }

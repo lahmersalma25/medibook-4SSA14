@@ -4,6 +4,7 @@ import com.medibook.dossierspatients.dto.ConsultationRequestDto;
 import com.medibook.dossierspatients.dto.ConsultationResponseDto;
 import com.medibook.dossierspatients.services.ConsultationService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -27,33 +28,36 @@ public class ConsultationController {
     private final ConsultationService consultationService;
 
     @GetMapping("/{id}")
-    @Operation(summary = "Consulter une consultation")
+    @Operation(summary = "Consulter une consultation",
+            description = "Rôles : MEDECIN, ou le PATIENT concerné.")
     @ApiResponse(responseCode = "200", description = "Consultation trouvée")
     @ApiResponse(responseCode = "404", description = "Consultation introuvable")
     @PreAuthorize("hasRole('MEDECIN') or @accesDossier.peutLireConsultation(authentication, #id)")
-    public ConsultationResponseDto getById(@PathVariable Long id) {
+    public ConsultationResponseDto getById(@Parameter(description = "Identifiant de la consultation", example = "1") @PathVariable Long id) {
         return consultationService.getConsultationById(id);
     }
 
     @PutMapping("/{id}")
-    @Operation(summary = "Modifier une consultation (diagnostic, traitement, observations...)")
+    @Operation(summary = "Modifier une consultation (diagnostic, traitement, observations...)",
+            description = "Rôle : MEDECIN.")
     @ApiResponse(responseCode = "200", description = "Consultation modifiée")
     @ApiResponse(responseCode = "404", description = "Consultation, médecin ou rendez-vous introuvable")
     @ApiResponse(responseCode = "409", description = "Une autre consultation existe déjà pour ce rendez-vous")
     @ApiResponse(responseCode = "503", description = "Un microservice nécessaire est indisponible")
     @ApiResponse(responseCode = "504", description = "Un microservice nécessaire répond trop lentement")
     @PreAuthorize("hasRole('MEDECIN')")
-    public ConsultationResponseDto update(@PathVariable Long id,
+    public ConsultationResponseDto update(@Parameter(description = "Identifiant de la consultation", example = "1") @PathVariable Long id,
                                           @Valid @RequestBody ConsultationRequestDto request) {
         return consultationService.updateConsultation(id, request);
     }
 
     @DeleteMapping("/{id}")
-    @Operation(summary = "Supprimer une consultation fictive de test")
+    @Operation(summary = "Supprimer une consultation fictive de test",
+            description = "Rôle : MEDECIN.")
     @ApiResponse(responseCode = "204", description = "Consultation supprimée")
     @ApiResponse(responseCode = "404", description = "Consultation introuvable")
     @PreAuthorize("hasRole('MEDECIN')")
-    public ResponseEntity<Void> delete(@PathVariable Long id) {
+    public ResponseEntity<Void> delete(@Parameter(description = "Identifiant de la consultation", example = "1") @PathVariable Long id) {
         consultationService.deleteConsultation(id);
         return ResponseEntity.noContent().build();
     }
