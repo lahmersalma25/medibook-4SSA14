@@ -20,27 +20,39 @@ class RendezVousTest {
          "heureDebut":"09:00","heureFin":"10:00","motif":"Contrôle"}
         """;
 
+    private org.springframework.test.web.servlet.request.RequestPostProcessor role(String role, long id) {
+        return org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt()
+                .jwt(j -> j.claim("realm_access", java.util.Map.of("roles", java.util.List.of(role)))
+                        .claim("utilisateur_id", id));
+    }
+
+    @Test void sansJeton() throws Exception {
+        mvc.perform(get(API)).andExpect(status().isUnauthorized());
+    }
+
     @Test void reservationEtAnnulation() throws Exception {
         org.mockito.Mockito.when(distant.verifier(org.mockito.ArgumentMatchers.any()))
                 .thenAnswer(i -> i.getArgument(0));
-        mvc.perform(post(API).contentType("application/json").content(DEMANDE))
+        mvc.perform(post(API).with(role("PATIENT",1)).contentType("application/json").content(DEMANDE))
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.statut").value("EN_ATTENTE"));
-        mvc.perform(post(API).contentType("application/json").content(DEMANDE)).andExpect(status().isConflict());
-        mvc.perform(get(API).param("patientId","1")).andExpect(jsonPath("$[0].medecinId").value(2));
-        mvc.perform(get(API+"/1")).andExpect(jsonPath("$.patientId").value(1));
-        mvc.perform(put(API+"/1").contentType("application/json").content("""
+        mvc.perform(post(API).with(role("PATIENT",1)).contentType("application/json").content(DEMANDE)).andExpect(status().isConflict());
+        mvc.perform(get(API).with(role("PATIENT",1)).param("patientId","1")).andExpect(jsonPath("$[0].medecinId").value(2));
+        mvc.perform(get(API+"/1").with(role("PATIENT",1))).andExpect(jsonPath("$.patientId").value(1));
+        mvc.perform(get(API+"/1").with(role("PATIENT",4))).andExpect(status().isForbidden());
+        mvc.perform(get(API).with(role("PATIENT",4)).param("patientId","1")).andExpect(jsonPath("$").isEmpty());
+        mvc.perform(put(API+"/1").with(role("ADMIN",9)).contentType("application/json").content("""
             {"motif":"Consultation","version":0}
             """)).andExpect(status().isOk());
-        mvc.perform(patch(API+"/1/statut").contentType("application/json").content("""
+        mvc.perform(patch(API+"/1/statut").with(role("PATIENT",1)).contentType("application/json").content("""
             {"statut":"ANNULE"}
             """)).andExpect(status().isOk());
-        mvc.perform(delete(API+"/1")).andExpect(status().isNoContent());
+        mvc.perform(delete(API+"/1").with(role("ADMIN",9))).andExpect(status().isNoContent());
     }
 
     @Test void erreurs() throws Exception {
-        mvc.perform(get(API+"/999")).andExpect(status().isNotFound())
+        mvc.perform(get(API+"/999").with(role("ADMIN",9))).andExpect(status().isNotFound())
                 .andExpect(content().contentTypeCompatibleWith("application/problem+json"));
-        mvc.perform(get(API).param("page","-1")).andExpect(status().isBadRequest());
-        mvc.perform(post(API).contentType("application/json").content("{}")).andExpect(status().isBadRequest());
+        mvc.perform(get(API).with(role("PATIENT",1)).param("page","-1")).andExpect(status().isBadRequest());
+        mvc.perform(post(API).with(role("PATIENT",1)).contentType("application/json").content("{}")).andExpect(status().isBadRequest());
     }
 }

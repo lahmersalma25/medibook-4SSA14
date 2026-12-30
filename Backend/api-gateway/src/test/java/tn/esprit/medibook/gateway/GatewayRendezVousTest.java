@@ -8,7 +8,7 @@ import org.springframework.test.web.reactive.server.WebTestClient;
 
 import java.time.Duration;
 
-import static org.springframework.security.test.web.reactive.server.SecurityMockServerConfigurers.mockUser;
+import static org.springframework.security.test.web.reactive.server.SecurityMockServerConfigurers.mockJwt;
 import static org.springframework.security.test.web.reactive.server.SecurityMockServerConfigurers.springSecurity;
 
 /** Route du microservice RendezVous (instance absente : le repli 503 prouve le routage). */
@@ -20,7 +20,7 @@ class GatewayRendezVousTest {
     @Test
     void routeVersLeService_repli503SiIndisponible(@Autowired ApplicationContext context) {
         WebTestClient.bindToApplicationContext(context).apply(springSecurity()).configureClient()
-                .responseTimeout(Duration.ofSeconds(20)).build().mutateWith(mockUser())
+                .responseTimeout(Duration.ofSeconds(20)).build().mutateWith(mockJwt())
                 .get().uri("/api/rendezvous/501").exchange().expectStatus().isEqualTo(503)
                 .expectBody().jsonPath("$.degraded").isEqualTo(true);
     }

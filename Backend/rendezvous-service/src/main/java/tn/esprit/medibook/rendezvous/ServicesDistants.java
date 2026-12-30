@@ -50,6 +50,12 @@ class ServicesDistants {
                 c.heureDebut(), c.heureFin(), d.motif());
     }
 
+    Long monProfil() {
+        Long id = appeler(creneaux, () -> lecture.executeSupplier(medecins::moi)).id();
+        if (id == null) throw new ResponseStatusException(FORBIDDEN);
+        return id;
+    }
+
     void reserver(RendezVous r) {
         appeler(creneaux, () -> {
             medecins.changer(r.disponibiliteId, new MedecinsApi.Etat("RESERVEE", r.id));

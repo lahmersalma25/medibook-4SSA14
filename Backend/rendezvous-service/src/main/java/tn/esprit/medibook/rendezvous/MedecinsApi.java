@@ -8,6 +8,11 @@ import java.time.*;
 interface MedecinsApi {
     record Creneau(Long disponibiliteId, Long medecinId, boolean medecinActif, LocalDate date,
                    LocalTime heureDebut, LocalTime heureFin, String statut, boolean reservable) {}
+    record Profil(Long id) {}
+
+    @GetMapping("/api/medecins/moi")
+    Profil moi();
+
     record Affectation(Long rendezVousId) {}
     record Etat(String statut, Long rendezVousId) {}
 
