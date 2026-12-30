@@ -1,0 +1,46 @@
+server:
+  port: 8087
+spring:
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8099/realms/medibook}
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8099/realms/medibook/protocol/openid-connect/certs}
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    publisher-confirm-type: simple
+  cloud:
+    openfeign:
+      client:
+        config:
+          default:
+            connectTimeout: 1500
+            readTimeout: 3000
+  config:
+    import: optional:configserver:${CONFIG_SERVER_URL:http://localhost:8888}
+  application:
+    name: rendezvous-service
+  datasource:
+    url: ${DB_RENDEZVOUS_URL:jdbc:postgresql://localhost:5435/rendezvous_db}
+    username: ${DB_RENDEZVOUS_USER:rendezvous}
+    password: ${DB_RENDEZVOUS_PASSWORD:rendezvous}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  mvc:
+    problemdetails:
+      enabled: true
+rdv:
+  token-url: ${KEYCLOAK_TOKEN_URL:http://localhost:8099/realms/medibook/protocol/openid-connect/token}
+  secret: ${RENDEZVOUS_CLIENT_SECRET}
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
