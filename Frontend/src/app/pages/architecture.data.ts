@@ -38,7 +38,7 @@ export const SCENARIOS: Scenario[] = [
       },
       {
         ou: 'RabbitMQ', icone: 'bi-envelope-paper', titre: 'Annoncer « rendez-vous créé »', asynchrone: true,
-        detail: "Le message est d'abord enregistré avec le rendez-vous, puis envoyé dans medibook.rendezvous.exchange.",
+        detail: "Le message est d'abord enregistré dans la base, puis envoyé dans medibook.rendezvous.exchange.",
         pourquoi: "Si RabbitMQ est arrêté, le message reste dans la base et part à son retour : rien n'est perdu.",
       },
     ],

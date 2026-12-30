@@ -82,7 +82,7 @@ export class Planning implements OnInit {
     jours: this.fb.array([true, true, true, true, true, false, false]),
   });
 
-  protected readonly motifReservation = this.fb.control('', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(500)]);
+  protected readonly formReservation = this.fb.group({ motif: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(500)]] });
 
   /** Numéro de la dernière demande : une réponse en retard d'une autre semaine est ignorée. */
   private demande = 0;
@@ -112,12 +112,12 @@ export class Planning implements OnInit {
   }
   protected ouvrirReservation(c: Creneau): void {
     this.choisi.set(c);
-    this.motifReservation.reset();
+    this.formReservation.reset();
     this.ouvrir('reservation');
   }
   protected reserver(): void {
-    if (this.motifReservation.invalid) return this.motifReservation.markAsTouched();
-    this.executer(this.rendezVous.reserver(this.choisi()!.id, this.motifReservation.value.trim()),
+    if (this.formReservation.invalid) return this.formReservation.markAllAsTouched();
+    this.executer(this.rendezVous.reserver(this.choisi()!.id, this.formReservation.getRawValue().motif.trim()),
       () => 'Demande envoyée. Le médecin doit encore la confirmer : suivez-la dans « Mes rendez-vous ».');
   }
   protected ouvrirAjout(): void {

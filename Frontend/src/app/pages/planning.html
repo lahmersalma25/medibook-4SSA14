@@ -134,11 +134,12 @@
       @let c = choisi()!;
       <app-modale titre="Demander un rendez-vous" icone="bi-calendar-plus" (fermer)="ouvrir(null)">
         <p>Dr {{ m.prenom }} {{ m.nom }}, le {{ c.date | date: 'EEEE d MMMM' }} de {{ heure(c.heureDebut) }} à {{ heure(c.heureFin) }}.</p>
-        <form (ngSubmit)="reserver()" novalidate>
+        @let motif = formReservation.controls.motif;
+        <form [formGroup]="formReservation" (ngSubmit)="reserver()" novalidate>
           <label class="form-label" for="r-motif">Motif de la consultation <span class="text-danger">*</span></label>
-          <textarea class="form-control" id="r-motif" rows="3" maxlength="500" [formControl]="motifReservation"
-                    [class.is-invalid]="motifReservation.invalid && motifReservation.touched"></textarea>
-          @if (motifReservation.invalid && motifReservation.touched) { <div class="invalid-feedback">Indiquez pourquoi vous consultez.</div> }
+          <textarea class="form-control" id="r-motif" rows="3" maxlength="500" formControlName="motif" autofocus
+                    [class.is-invalid]="motif.invalid && motif.touched"></textarea>
+          @if (motif.invalid && motif.touched) { <div class="invalid-feedback">Indiquez pourquoi vous consultez.</div> }
           <ng-container [ngTemplateOutlet]="message" />
           <div class="d-flex justify-content-end gap-2 mt-4"><button type="submit" class="btn btn-primary" [disabled]="occupe()">Demander ce rendez-vous</button></div>
         </form>
