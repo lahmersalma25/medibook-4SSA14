@@ -159,4 +159,17 @@ class SecuriteApiTest {
         mvc.perform(get("/v3/api-docs")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.components.securitySchemes.keycloak.scheme").value("bearer"));
     }
+
+    @Test
+    void swagger_decritLesCodesDeRetour() throws Exception {
+        String ajout = "$.paths['/api/dossiers-patients/{id}/consultations'].post.responses";
+        String lecture = "$.paths['/api/dossiers-patients/{id}'].get.responses";
+        var doc = mvc.perform(get("/v3/api-docs")).andExpect(status().isOk());
+        for (String code : List.of("201", "400", "401", "403", "404", "409", "503", "504")) {
+            doc.andExpect(jsonPath(ajout + "['" + code + "']").exists());
+        }
+        for (String code : List.of("200", "401", "403", "404")) {
+            doc.andExpect(jsonPath(lecture + "['" + code + "']").exists());
+        }
+    }
 }

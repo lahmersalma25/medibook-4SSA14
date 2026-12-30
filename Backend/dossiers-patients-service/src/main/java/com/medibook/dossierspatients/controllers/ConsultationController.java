@@ -28,6 +28,7 @@ public class ConsultationController {
 
     @GetMapping("/{id}")
     @Operation(summary = "Consulter une consultation")
+    @ApiResponse(responseCode = "200", description = "Consultation trouvée")
     @ApiResponse(responseCode = "404", description = "Consultation introuvable")
     @PreAuthorize("hasRole('MEDECIN') or @accesDossier.peutLireConsultation(authentication, #id)")
     public ConsultationResponseDto getById(@PathVariable Long id) {
@@ -36,6 +37,11 @@ public class ConsultationController {
 
     @PutMapping("/{id}")
     @Operation(summary = "Modifier une consultation (diagnostic, traitement, observations...)")
+    @ApiResponse(responseCode = "200", description = "Consultation modifiée")
+    @ApiResponse(responseCode = "404", description = "Consultation, médecin ou rendez-vous introuvable")
+    @ApiResponse(responseCode = "409", description = "Une autre consultation existe déjà pour ce rendez-vous")
+    @ApiResponse(responseCode = "503", description = "Un microservice nécessaire est indisponible")
+    @ApiResponse(responseCode = "504", description = "Un microservice nécessaire répond trop lentement")
     @PreAuthorize("hasRole('MEDECIN')")
     public ConsultationResponseDto update(@PathVariable Long id,
                                           @Valid @RequestBody ConsultationRequestDto request) {
@@ -45,6 +51,7 @@ public class ConsultationController {
     @DeleteMapping("/{id}")
     @Operation(summary = "Supprimer une consultation fictive de test")
     @ApiResponse(responseCode = "204", description = "Consultation supprimée")
+    @ApiResponse(responseCode = "404", description = "Consultation introuvable")
     @PreAuthorize("hasRole('MEDECIN')")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         consultationService.deleteConsultation(id);

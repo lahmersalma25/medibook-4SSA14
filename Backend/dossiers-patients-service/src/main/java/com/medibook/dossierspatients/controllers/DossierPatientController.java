@@ -42,8 +42,11 @@ public class DossierPatientController {
     @PostMapping
     @Operation(summary = "Créer un dossier médical pour un patient")
     @ApiResponse(responseCode = "201", description = "Dossier créé")
-    @ApiResponse(responseCode = "400", description = "Données invalides")
+    @ApiResponse(responseCode = "400", description = "Données invalides, ou utilisateur sans le profil PATIENT")
+    @ApiResponse(responseCode = "404", description = "Patient introuvable dans utilisateurs-service")
     @ApiResponse(responseCode = "409", description = "Un dossier existe déjà pour ce patient")
+    @ApiResponse(responseCode = "503", description = "Un microservice nécessaire est indisponible")
+    @ApiResponse(responseCode = "504", description = "Un microservice nécessaire répond trop lentement")
     @PreAuthorize("hasRole('MEDECIN')")
     public ResponseEntity<DossierPatientResponseDto> create(@Valid @RequestBody DossierPatientRequestDto request) {
         DossierPatientResponseDto created = dossierPatientService.createDossier(request);
@@ -54,6 +57,7 @@ public class DossierPatientController {
 
     @GetMapping
     @Operation(summary = "Lister les dossiers (réservé au rôle MEDECIN)")
+    @ApiResponse(responseCode = "200", description = "Liste des dossiers")
     @PreAuthorize("hasRole('MEDECIN')")
     public List<DossierPatientResponseDto> getAll() {
         return dossierPatientService.getAllDossiers();
@@ -61,6 +65,7 @@ public class DossierPatientController {
 
     @GetMapping("/{id}")
     @Operation(summary = "Consulter un dossier par son identifiant")
+    @ApiResponse(responseCode = "200", description = "Dossier trouvé")
     @ApiResponse(responseCode = "404", description = "Dossier introuvable")
     @PreAuthorize("hasRole('MEDECIN') or @accesDossier.peutLireDossier(authentication, #id)")
     public DossierPatientResponseDto getById(@PathVariable Long id) {
@@ -69,6 +74,7 @@ public class DossierPatientController {
 
     @GetMapping("/patient/{patientId}")
     @Operation(summary = "Rechercher le dossier d'un patient")
+    @ApiResponse(responseCode = "200", description = "Dossier trouvé")
     @ApiResponse(responseCode = "404", description = "Aucun dossier pour ce patient")
     @PreAuthorize("hasRole('MEDECIN') or @accesDossier.estLePatient(authentication, #patientId)")
     public DossierPatientResponseDto getByPatientId(@PathVariable Long patientId) {
@@ -77,6 +83,9 @@ public class DossierPatientController {
 
     @PutMapping("/{id}")
     @Operation(summary = "Modifier un dossier (patientId non modifiable)")
+    @ApiResponse(responseCode = "200", description = "Dossier modifié")
+    @ApiResponse(responseCode = "404", description = "Dossier introuvable")
+    @ApiResponse(responseCode = "409", description = "Le patient d'un dossier ne peut pas être changé")
     @PreAuthorize("hasRole('MEDECIN')")
     public DossierPatientResponseDto update(@PathVariable Long id,
                                             @Valid @RequestBody DossierPatientRequestDto request) {
@@ -85,6 +94,8 @@ public class DossierPatientController {
 
     @PatchMapping("/{id}")
     @Operation(summary = "Modifier partiellement un dossier (groupe sanguin, allergies, antécédents)")
+    @ApiResponse(responseCode = "200", description = "Dossier modifié")
+    @ApiResponse(responseCode = "404", description = "Dossier introuvable")
     @PreAuthorize("hasRole('MEDECIN')")
     public DossierPatientResponseDto patch(@PathVariable Long id,
                                            @Valid @RequestBody DossierPatientPatchDto request) {
@@ -94,8 +105,11 @@ public class DossierPatientController {
     @PostMapping("/{id}/consultations")
     @Operation(summary = "Ajouter une consultation au dossier")
     @ApiResponse(responseCode = "201", description = "Consultation ajoutée")
-    @ApiResponse(responseCode = "404", description = "Dossier introuvable")
-    @ApiResponse(responseCode = "409", description = "Consultation déjà enregistrée pour ce rendez-vous")
+    @ApiResponse(responseCode = "400", description = "Données invalides, ou rendez-vous d'un autre patient ou médecin")
+    @ApiResponse(responseCode = "404", description = "Dossier, médecin ou rendez-vous introuvable")
+    @ApiResponse(responseCode = "409", description = "Consultation déjà enregistrée pour ce rendez-vous, ou statut du rendez-vous non autorisé")
+    @ApiResponse(responseCode = "503", description = "Un microservice nécessaire est indisponible")
+    @ApiResponse(responseCode = "504", description = "Un microservice nécessaire répond trop lentement")
     @PreAuthorize("hasRole('MEDECIN')")
     public ResponseEntity<ConsultationResponseDto> addConsultation(@PathVariable Long id,
                                                                    @Valid @RequestBody ConsultationRequestDto request) {
@@ -107,6 +121,8 @@ public class DossierPatientController {
 
     @GetMapping("/{id}/consultations")
     @Operation(summary = "Historique des consultations du dossier (plus récente en premier)")
+    @ApiResponse(responseCode = "200", description = "Historique du dossier")
+    @ApiResponse(responseCode = "404", description = "Dossier introuvable")
     @PreAuthorize("hasRole('MEDECIN') or @accesDossier.peutLireDossier(authentication, #id)")
     public List<ConsultationResponseDto> getConsultations(@PathVariable Long id) {
         return consultationService.getConsultationsByDossierId(id);
@@ -114,6 +130,8 @@ public class DossierPatientController {
 
     @GetMapping("/{id}/suivis-rendez-vous")
     @Operation(summary = "Rendez-vous terminés reçus via RabbitMQ (A_DOCUMENTER / DOCUMENTE)")
+    @ApiResponse(responseCode = "200", description = "Suivis du dossier")
+    @ApiResponse(responseCode = "404", description = "Dossier introuvable")
     @PreAuthorize("hasRole('MEDECIN')")
     public List<SuiviRendezVousResponseDto> getSuivisRendezVous(@PathVariable Long id) {
         return suiviRendezVousService.getSuivisByDossier(id);
