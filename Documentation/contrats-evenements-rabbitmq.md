@@ -75,6 +75,6 @@ L'événement est publié **après le commit** en base. Si RabbitMQ est indispon
    - Le JSON ne doit contenir aucune donnée médicale.
 
 ## Test réel sur Docker
-Voir [tests-integration](tests-integration/README.md). L'événement « rendez-vous terminé » y est publié par l'API Management : rendezvous-service n'est pas encore dans le dépôt.
+Voir [tests-integration](tests-integration/README.md). L'événement « rendez-vous terminé » y est publié par le vrai rendezvous-service (`rendezvous.mjs --suivi`).
 
 medecins-service écoute le même exchange avec d'autres clés (`rendezvous.cree`, `rendezvous.annule`) : chaque service a sa propre file.

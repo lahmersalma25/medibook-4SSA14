@@ -82,6 +82,9 @@ jobs:
           sleep 35   # délai de rafraîchissement du cache Eureka des clients
       - name: Vérifier la communication entre les services, puis une panne
         run: |
+          set -o pipefail
+          node ../Documentation/tests-integration/rendezvous.mjs --suivi --fermeture | tee rendezvous.log
+          export RDV_TERMINE=$(awk '/suivi du rendez-vous/ {print $NF}' rendezvous.log)
           node ../Documentation/tests-integration/analytique.mjs
           node ../Documentation/tests-integration/integration.mjs --panne
       - name: Vérifier que Prometheus voit tous les services

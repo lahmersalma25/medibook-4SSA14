@@ -59,7 +59,8 @@ Mot de passe commun : `password`. Ces comptes sont fictifs et réservés à la d
 | `dr.bensalah`, `dr.trabelsi` | MEDECIN | Dr Amira Ben Salah, Dr Karim Trabelsi |
 | `admin1` | ADMIN | Administrateur |
 
-Des créneaux sont créés au premier démarrage pour les 7 jours ouvrés suivants. Un patient peut aussi s'inscrire sur
+Des créneaux sont créés au premier démarrage pour les 7 jours ouvrés suivants. Pour ajouter des patients, des dossiers
+et des rendez-vous fictifs : `node Documentation/tests-integration/donnees-demo.mjs` (relançable). Un patient peut aussi s'inscrire sur
 <http://localhost:4200/inscription>.
 
 ## Architecture

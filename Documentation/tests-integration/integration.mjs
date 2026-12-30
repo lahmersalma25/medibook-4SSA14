@@ -1,6 +1,7 @@
-// Intégration RÉELLE dossiers-patients-service (Hiba) <-> medecins-service (Salma) et utilisateurs-service (Khalil), sur Docker :
+// Intégration RÉELLE de dossiers-patients-service (Hiba) avec medecins-service (Salma), utilisateurs-service (Khalil)
+// et rendezvous-service (Fatma), sur Docker. Rien n'est simulé :
 // Keycloak, Gateway, Eureka, RabbitMQ, PostgreSQL et MySQL réels.
-// Les quatre microservices doivent être enregistrés dans Eureka ; aucun n'est simulé.
+// Tous les services doivent être enregistrés dans Eureka.
 // Usage : node integration.mjs            tous les contrôles
 //         node integration.mjs --panne    ajoute l'arrêt puis le redémarrage de medecins-service
 import { execSync } from 'node:child_process';
@@ -53,7 +54,7 @@ const c = await consulter({ diagnostic: 'Diagnostic fictif' });
 verif('Médecin existant → consultation 201', c.s === 201, `statut ${c.s} ${c.s === 201 ? '' : JSON.stringify(c.j)}`);
 let r = await consulter({ medecinId: 999999 });
 verif('Médecin inconnu de medecins-service → 404', r.s === 404, r.j.message);
-const autre = (await api('GET', '/api/medecins?size=100', admin)).j.content.find((m) => !m.utilisateurId);
+const autre = (await api('GET', '/api/medecins?size=100', admin)).j.content.find((m) => m.id !== moi.id);
 await api('PATCH', `/api/medecins/${autre.id}/statut`, admin, { actif: false });
 r = await consulter({ medecinId: autre.id });
 await api('PATCH', `/api/medecins/${autre.id}/statut`, admin, { actif: true });
