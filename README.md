@@ -42,7 +42,7 @@ Si Keycloak existait déjà avec une ancienne version du realm : `docker compose
 | Page | Adresse | Accès |
 |---|---|---|
 | Application | <http://localhost:4200> | comptes ci-dessous |
-| Swagger des 5 microservices | <http://localhost:8085/swagger-ui.html> | jeton pour les appels protégés |
+| Swagger des 4 services REST (l'Analytique est en GraphQL : [schéma](Backend/analytique-service/src/main/resources/graphql/schema.graphqls)) | <http://localhost:8085/swagger-ui.html> | jeton pour les appels protégés |
 | Eureka | <http://localhost:8761> | libre |
 | Keycloak | <http://localhost:8099> | admin / admin |
 | RabbitMQ | <http://localhost:15672> | guest / guest |
@@ -114,7 +114,7 @@ Angular ──► API Gateway ──► 5 microservices ──► une base par m
 |---|---|---|
 | utilisateurs-service | `mvn test` | 10 |
 | medecins-service | `mvn test` (Java 17 : le broker de test ne démarre pas avec Java 25) | 29 |
-| rendezvous-service | `mvn test` | 10 |
+| rendezvous-service | `mvn test` | 11 |
 | dossiers-patients-service | `mvn test` | 47 |
 | analytique-service | `mvn test` | 9 |
 | api-gateway | `mvn test` | 20 |
