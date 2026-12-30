@@ -31,8 +31,9 @@ describe('App', () => {
   it('administrateur : aucun accès aux dossiers médicaux', async () => {
     const texte = await menu('ADMIN');
     expect(texte).toContain('Spécialités');
+    expect(texte).toContain('Comptes');
     expect(texte).not.toMatch(/Dossiers patients|Mon dossier/);
   });
 
-  it('visiteur : bouton de connexion', async () => expect(await menu(null)).toContain('Se connecter'));
+  it('visiteur : connexion et inscription', async () => expect(await menu(null)).toMatch(/S'inscrire[^]*Se connecter/));
 });

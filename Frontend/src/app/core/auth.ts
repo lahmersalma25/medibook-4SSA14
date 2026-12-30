@@ -101,3 +101,6 @@ export const accesGuard: CanActivateFn = async (route, state) => {
   const roles = route.data['roles'] as Role[] | undefined;
   return !roles || roles.includes(auth.role()!) || router.parseUrl('/medecins');
 };
+
+/** Page réservée aux visiteurs : une fois connecté, retour à l'accueil. */
+export const visiteurGuard: CanActivateFn = () => !inject(AuthService).connecte() || inject(Router).parseUrl('/');

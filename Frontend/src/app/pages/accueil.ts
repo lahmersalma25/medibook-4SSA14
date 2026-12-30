@@ -17,7 +17,10 @@ import { AuthService } from '../core/auth';
             @if (auth.role() === 'PATIENT') { <a class="bouton secondaire" routerLink="/patient/mon-dossier">Mon dossier médical</a> }
           </div>
         } @else {
-          <button type="button" (click)="auth.connexion()">Se connecter</button>
+          <div class="actions">
+            <button type="button" (click)="auth.connexion()">Se connecter</button>
+            <a class="bouton secondaire" routerLink="/inscription">Créer un compte</a>
+          </div>
         }
         @if (auth.indisponible()) {
           <p class="alerte" role="alert">
