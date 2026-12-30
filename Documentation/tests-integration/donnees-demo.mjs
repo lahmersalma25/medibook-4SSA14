@@ -86,7 +86,7 @@ for (const [email, groupeSanguin, allergies, antecedentsMedicaux, consultations]
 }
 
 // 4. Rendez-vous (rendezvous-service) : le patient réserve, le médecin confirme
-const actifs = (await api(admin, 'GET', 'rendezvous?taille=100')).filter((r) => r.statut !== 'ANNULE');
+const actifs = (await api(admin, 'GET', 'rendezvous?taille=100')).content.filter((r) => r.statut !== 'ANNULE');
 for (const [login, email, nom, motif, statut] of [
   ['patient1', 'patient1@medibook.tn', 'Ben Salah', 'Suivi cardiologique', 'CONFIRME'],
   ['patient2', 'patient2@medibook.tn', 'Ben Salah', 'Résultats d\'analyse'],
@@ -101,4 +101,4 @@ for (const [login, email, nom, motif, statut] of [
 
 const liste = await api(med, 'GET', 'dossiers-patients');
 console.log(`Comptes : ${(await comptes()).length}, médecins : ${tous.length}, dossiers : ${liste.length}, consultations : ${
-  liste.reduce((n, d) => n + d.consultations.length, 0)}, rendez-vous : ${(await api(admin, 'GET', 'rendezvous?taille=100')).length}`);
+  liste.reduce((n, d) => n + d.consultations.length, 0)}, rendez-vous : ${(await api(admin, 'GET', 'rendezvous?taille=100')).page.totalElements}`);

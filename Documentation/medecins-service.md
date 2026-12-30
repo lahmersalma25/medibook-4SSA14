@@ -91,7 +91,8 @@ Contrat OpenAPI exporté (source de vérité, importable dans Postman) :
 | Producteur | **Rendez-vous** | Asynchrone : exchange topic `medibook.medecins.exchange` | `medecin.{cree,modifie,active,desactive,supprime}`, `disponibilite.{reservee,liberee,annulee,conflit}` | `disponibilite.annulee` : le médecin bloque un créneau réservé → Rendez-vous annule, Notifications prévient le patient. `disponibilite.conflit` : compensation (saga). |
 
 Le producteur publie **après le commit** (`@TransactionalEventListener(AFTER_COMMIT)`) : on n'annonce jamais un fait
-annulé par un rollback. Le consommateur est **idempotent** (un message peut arriver deux fois) et les messages en échec
+annulé par un rollback. L'envoi se fait en arrière-plan : RabbitMQ arrêté, la réservation d'un créneau ne ralentit pas,
+mais l'événement est seulement journalisé. Le consommateur est **idempotent** (un message peut arriver deux fois) et les messages en échec
 après 3 tentatives partent dans une **dead-letter queue** (`medecins-service.rendezvous.dlq`) au lieu d'être perdus ou
 rejoués à l'infini. C'est le consumer qui déclare sa queue ; le producer publie toujours vers un exchange.
 
@@ -162,7 +163,7 @@ n'a pas de `container_name`, ses instances s'enregistrent séparément dans Eure
 
 ## 7. Tests (pyramide de tests, chapitre 5)
 
-`mvn test` dans `Backend/medecins-service` — **28 tests, sans Docker** :
+`mvn test` dans `Backend/medecins-service` — **29 tests, sans Docker** (Java 17) :
 
 | Classe | Niveau | Ce qui est vérifié |
 |---|---|---|
@@ -171,6 +172,7 @@ n'a pas de `container_name`, ses instances s'enregistrent séparément dans Eure
 | `ConfigurationRefreshTest` | Intégration | nouvelle valeur de configuration prise en compte à chaud (EnvironmentChangeEvent) |
 | `MedecinsApiIntegrationTest` | Intégration HTTP sur **vrai PostgreSQL** embarqué (migrations Flyway) | 200/201/204/304/400/401/403/404/409, Location, ETag, pagination, propriété, minimisation, anti double réservation (dont **8 réservations simultanées : 1 succès, 7 × 409**), événements après commit, OpenAPI |
 | `UtilisateurClientResilienceTest` | Intégration OpenFeign + **WireMock** | relais du jeton, 404 métier, retry 3×, timeout, ouverture du circuit, repli 503 |
+| `EvenementPublisherTest` | Unitaire | un broker injoignable ne bloque pas l'appelant, l'envoi suivant part |
 | `RabbitMessagingIntegrationTest` | Intégration sur **vrai broker AMQP 0-9-1** embarqué | consommation `rendezvous.cree/annule`, idempotence, conflit, publication `disponibilite.*`, message illisible rejeté sans bloquer la file |
 
 La Gateway a ses propres tests, **11 au total** : `GatewaySecurityTest` (401, 403, repli 503, conversion des rôles,
