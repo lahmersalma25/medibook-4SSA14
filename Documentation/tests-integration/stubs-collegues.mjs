@@ -1,4 +1,4 @@
-// SIMULATION (tests uniquement) : faux utilisateurs-service et rendezvous-service enregistrés dans Eureka.
+// SIMULATION (tests uniquement) : faux utilisateurs-service enregistré dans Eureka.
 // medecins-service n'est PAS simulé : c'est le vrai service de Salma.
 // Ce n'est PAS le code des collègues : réponses fixes et fictives, aucun stockage.
 import { createServer } from 'node:http';
@@ -13,14 +13,10 @@ createServer((req, res) => {
     const id = +m[1]; const role = id === 1 ? 'MEDECIN' : 'PATIENT';
     res.writeHead(200, {'Content-Type':'application/json'}); return res.end(JSON.stringify({ id, role }));
   }
-  if ((m = req.url.match(/^\/api\/rendezvous\/(\d+)$/)) && +m[1] >= 7001) { // tout numéro >= 7001 : rendez-vous fictif du patient 501
-    res.writeHead(200, {"Content-Type":"application/json"});
-    return res.end(JSON.stringify({ id: +m[1], patientId: 501, medecinId: 1, statut: "TERMINE" }));
-  }
   res.writeHead(404, {'Content-Type':'application/json'}); res.end('{"message":"introuvable (stub)"}');
 }).listen(PORT, '0.0.0.0', () => console.log('stubs sur ' + PORT));
 
-const apps = ['UTILISATEURS-SERVICE', 'RENDEZVOUS-SERVICE'];
+const apps = ['UTILISATEURS-SERVICE'];
 const inst = (app) => ({ instance: {
   instanceId: `${app.toLowerCase()}:stub`, hostName: HOTE, app, ipAddr: HOTE, status: 'UP',
   port: { $: PORT, '@enabled': 'true' }, securePort: { $: 443, '@enabled': 'false' },
