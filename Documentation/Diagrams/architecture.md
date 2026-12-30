@@ -13,17 +13,18 @@ flowchart LR
 
         GW -->|lb://medecins-service| MED["medecins-service :8081<br/>Médecins et Disponibilités"]
         GW -->|lb://utilisateurs-service| USR["utilisateurs-service :8086<br/>Gestion des Utilisateurs"]
-        GW -->|lb://rendezvous-service| RDV["rendezvous-service"]
+        GW -->|lb://rendezvous-service| RDV["rendezvous-service :8087"]
         GW -->|lb://dossiers-patients-service| DOS["dossiers-patients-service"]
         GW -->|lb://notifications-service| NOT["notifications-service"]
 
         MED --- DBM[("PostgreSQL<br/>medecins_db")]
         USR --- DBU[("PostgreSQL<br/>utilisateurs_db")]
-        RDV --- DBR[("base Rendez-vous")]
+        RDV --- DBR[("PostgreSQL<br/>rendezvous_db")]
         DOS --- DBD[("MySQL<br/>medibook_dossiers_patients")]
         NOT --- DBN[("base Notifications")]
 
-        RDV -.->|OpenFeign : vérifier / réserver un créneau| MED
+        RDV -.->|OpenFeign : vérifier le compte patient| USR
+        RDV -.->|OpenFeign : vérifier, réserver ou libérer un créneau| MED
         DOS -.->|OpenFeign : vérifier le médecin| MED
         DOS -.->|OpenFeign : vérifier le patient| USR
         DOS -.->|OpenFeign : vérifier le rendez-vous| RDV
@@ -36,11 +37,12 @@ flowchart LR
         MED ==>|medecin.* / disponibilite.*| MQ
         USR ==>|utilisateur.ferme| MQ
         MQ ==> NOT
-        MQ ==> RDV
+        MQ ==>|disponibilite.annulee / disponibilite.conflit / utilisateur.ferme| RDV
     end
 
     GW -. valide JWT (JWKS) .-> KC
     USR -. administration des comptes, JWT .-> KC
+    RDV -. JWT et jeton de service .-> KC
     MED -. valide JWT (JWKS) .-> KC
     MED -. enregistrement + heartbeat .-> EU
     GW -. découverte .-> EU
