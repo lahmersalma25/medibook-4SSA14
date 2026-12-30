@@ -54,13 +54,25 @@ public class RoutesConfig {
                         .path("/utilisateurs-service/v3/api-docs")
                         .filters(f -> f.rewritePath("/utilisateurs-service/(?<chemin>.*)", "/${chemin}"))
                         .uri("lb://utilisateurs-service"))
-                // ---- microservices des autres membres de l'équipe (routes prêtes pour l'intégration)
-                .route("rendezvous-service", r -> r.path("/api/rendezvous/**")
-                        .filters(f -> f.circuitBreaker(cb -> cb.setName("rendezvousCB")
-                                .setFallbackUri("forward:/fallback/rendezvous-service")))
+                // ---- microservice Rendez-vous
+                .route("rendezvous-service", r -> r
+                        .path("/api/rendezvous/**")
+                        .filters(f -> f
+                                .requestRateLimiter(rl -> rl.setRateLimiter(rateLimiter).setKeyResolver(keyResolver))
+                                .circuitBreaker(cb -> cb.setName("rendezvousCB").setFallbackUri("forward:/fallback/rendezvous-service"))
+                                .retry(retry -> retry.setRetries(2).setMethods(HttpMethod.GET)))
                         .uri("lb://rendezvous-service"))
-                .route("notifications-service", r -> r.path("/api/notifications/**").uri("lb://notifications-service"))
-                .route("analytique-service", r -> r.path("/api/analytique/**").uri("lb://analytique-service"))
+                .route("rendezvous-service-docs", r -> r
+                        .path("/rendezvous-service/v3/api-docs")
+                        .filters(f -> f.rewritePath("/rendezvous-service/(?<chemin>.*)", "/${chemin}"))
+                        .uri("lb://rendezvous-service"))
+                // ---- microservice partagé Analytique (GraphQL) : une seule URL, le client choisit les indicateurs
+                .route("analytique-service", r -> r
+                        .path("/api/analytique/**")
+                        .filters(f -> f
+                                .requestRateLimiter(rl -> rl.setRateLimiter(rateLimiter).setKeyResolver(keyResolver))
+                                .circuitBreaker(cb -> cb.setName("analytiqueCB").setFallbackUri("forward:/fallback/analytique-service")))
+                        .uri("lb://analytique-service"))
                 .build();
     }
 }
