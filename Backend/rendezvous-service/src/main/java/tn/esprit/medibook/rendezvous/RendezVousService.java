@@ -12,7 +12,10 @@ class RendezVousService {
 
     private final ServicesDistants distant;
 
-    RendezVousService(RendezVousRepository depot, ServicesDistants distant) {
+    private final Evenements evenements;
+
+    RendezVousService(RendezVousRepository depot, ServicesDistants distant, Evenements evenements) {
+        this.evenements = evenements;
         this.distant = distant;
         this.depot = depot;
     }
@@ -60,6 +63,7 @@ class RendezVousService {
             depot.delete(r);
             throw erreur;
         }
+        evenements.publier(r, "cree");
         return r;
     }
 
@@ -76,7 +80,18 @@ class RendezVousService {
             throw new ResponseStatusException(CONFLICT, "Transition impossible");
         if (statut == Statut.REFUSE || statut == Statut.ANNULE) distant.liberer(r);
         r.statut = statut;
-        return depot.saveAndFlush(r);
+        RendezVous resultat = depot.saveAndFlush(r);
+        if (statut == Statut.TERMINE) evenements.publier(resultat, "termine");
+        if (statut == Statut.REFUSE || statut == Statut.ANNULE) evenements.publier(resultat, "annule");
+        return resultat;
+    }
+
+    synchronized void annulerSiActif(Long id, boolean liberer) {
+        depot.findById(id).filter(r -> r.statut.estActif()).ifPresent(r -> {
+            if (liberer) distant.liberer(r);
+            r.statut = Statut.ANNULE;
+            evenements.publier(depot.saveAndFlush(r), "annule");
+        });
     }
 
     synchronized void supprimer(Long id) {

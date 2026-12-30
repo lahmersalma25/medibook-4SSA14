@@ -12,6 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 class RendezVousTest {
     @org.springframework.test.context.bean.override.mockito.MockitoBean ServicesDistants distant;
+    @org.springframework.test.context.bean.override.mockito.MockitoBean Evenements evenements;
     @Autowired MockMvc mvc;
     static final String API = "/api/rendezvous";
     static final String DEMANDE = """
