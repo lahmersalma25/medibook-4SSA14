@@ -109,7 +109,7 @@ rejoués à l'infini. C'est le consumer qui déclare sa queue ; le producer publ
 
 - Realm `medibook`, rôles **ADMIN, MEDECIN, PATIENT, SERVICE** ; client public `medibook-frontend` (Angular),
   client confidentiel `api-gateway`, client `rendezvous-service` à compte de service portant le rôle SERVICE
-  (grant *client credentials* pour les appels inter-services). Export : `docker/keycloak/medibook-realm.json`.
+  (grant *client credentials* pour les appels inter-services). Export : `Documentation/Keycloak/medibook-realm.json`.
 - **Gateway** (1er contrôle) : validation du JWT (signature via JWKS, issuer, expiration) et règles par URL/méthode.
 - **Microservice** (2e contrôle) : resource server qui revalide le JWT, convertit `realm_access.roles` et
   `resource_access.*.roles` en `ROLE_xxx`, puis `@PreAuthorize` par méthode et **contrôle de propriété**

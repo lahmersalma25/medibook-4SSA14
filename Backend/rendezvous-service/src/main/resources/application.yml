@@ -37,6 +37,8 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate
+  flyway:
+    locations: ${FLYWAY_LOCATIONS:classpath:db/migration,classpath:db/demo}   # db/demo : historique de démonstration
   mvc:
     problemdetails:
       enabled: true

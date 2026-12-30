@@ -21,7 +21,7 @@ import java.util.List;
 
 /**
  * Jeu de démonstration (médecins + créneaux des 7 prochains jours ouvrés).
- * Les utilisateurId correspondent aux comptes du realm Keycloak importé (docker/keycloak/medibook-realm.json).
+ * Les utilisateurId correspondent aux comptes du realm Keycloak importé (Documentation/Keycloak/medibook-realm.json).
  */
 @Slf4j
 @Component

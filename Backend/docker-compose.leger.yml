@@ -1,5 +1,5 @@
 # Variante pour un poste avec peu de mémoire (Docker Desktop à 2 Go) : JVM plafonnées, sans Zipkin.
-# Usage : docker compose -f docker-compose.yml -f docker-compose.leger.yml up -d --build
+# Usage, depuis Backend/ : docker compose -f docker-compose.yml -f docker-compose.leger.yml up -d --build
 services:
   zipkin:
     profiles: ["traces"]
@@ -27,5 +27,8 @@ services:
       JAVA_TOOL_OPTIONS: "-Xmx128m -XX:+UseSerialGC"
       TRACING_SAMPLING: "0"
   rendezvous-service:
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xmx160m -XX:+UseSerialGC"
+  analytique-service:
     environment:
       JAVA_TOOL_OPTIONS: "-Xmx160m -XX:+UseSerialGC"

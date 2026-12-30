@@ -5,3 +5,8 @@ medibook:
   utilisateurs:
     # Le compte lié à un médecin est vérifié auprès de utilisateurs-service.
     verification-active: true
+# Même fuseau que la JVM (TZ dans docker-compose.yml) : les heures des créneaux sont enregistrées telles quelles.
+spring:
+  jpa:
+    properties:
+      hibernate.jdbc.time_zone: Africa/Tunis

@@ -86,7 +86,7 @@ if (process.env.RDV_TERMINE) {
 }
 if (process.argv.includes('--panne')) {
   console.log('--- Panne : medecins-service arrêté ---');
-  const compose = (x) => execSync(`docker compose ${x}`, { cwd: fileURLToPath(new URL('../..', import.meta.url)), stdio: 'pipe' });
+  const compose = (x) => execSync(`docker compose ${x}`, { cwd: fileURLToPath(new URL('../../Backend', import.meta.url)), stdio: 'pipe' });
   avant = await nombre();
   compose('stop medecins-service');
   try {

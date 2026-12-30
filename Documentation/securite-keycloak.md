@@ -34,7 +34,7 @@ Les clés publiques sont lues sur `jwk-set-uri` au premier appel : les services 
 ## Limite connue
 Un médecin peut lire tous les dossiers. Le restreindre à « ses » patients demande l'appel à rendezvous-service (Fatma) : c'est à faire lors de l'intégration.
 
-## Realm commun `docker/keycloak/medibook-realm.json`
+## Realm commun `Documentation/Keycloak/medibook-realm.json`
 - Rôles : `PATIENT`, `MEDECIN`, `ADMIN`, `SERVICE`. Client public `medibook-frontend` (PKCE S256).
 - Ajouté pour ce service : l'attribut `utilisateur_id`, copié dans le jeton, et le compte `patient2`.
 - Comptes de démonstration **fictifs** (mot de passe `password`, à ne jamais réutiliser ailleurs) :

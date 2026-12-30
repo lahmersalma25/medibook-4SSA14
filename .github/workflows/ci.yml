@@ -23,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        service: [eureka-server, config-server, api-gateway, medecins-service, dossiers-patients-service, utilisateurs-service, rendezvous-service]
+        service: [eureka-server, config-server, api-gateway, medecins-service, dossiers-patients-service, utilisateurs-service, rendezvous-service, analytique-service]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
@@ -59,6 +59,9 @@ jobs:
     needs: [backend, frontend]
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: Backend
     env:
       COMPOSE_FILE: docker-compose.yml:docker-compose.leger.yml:docker-compose.monitoring.yml
     steps:
@@ -70,19 +73,19 @@ jobs:
         run: docker compose up -d --build --wait --wait-timeout 600
       - name: Attendre l'enregistrement des services dans Eureka
         run: |
-          for service in medecins-service dossiers-patients-service utilisateurs-service; do
+          for service in medecins-service dossiers-patients-service utilisateurs-service rendezvous-service; do
             curl -fsS -o /dev/null --retry 40 --retry-delay 5 --retry-all-errors "http://localhost:8085/$service/v3/api-docs"
           done
-          for service in UTILISATEURS-SERVICE RENDEZVOUS-SERVICE; do
+          for service in RENDEZVOUS-SERVICE ANALYTIQUE-SERVICE; do
             curl -fsS -o /dev/null --retry 20 --retry-delay 3 --retry-all-errors "http://localhost:8761/eureka/apps/$service"
           done
           sleep 35   # délai de rafraîchissement du cache Eureka des clients
       - name: Vérifier la communication entre les services, puis une panne
-        run: node Documentation/tests-integration/integration.mjs --panne
+        run: node ../Documentation/tests-integration/integration.mjs --panne
       - name: Vérifier que Prometheus voit tous les services
-        run: node Documentation/tests-integration/monitoring.mjs
+        run: node ../Documentation/tests-integration/monitoring.mjs
       - name: Vérifier la sécurité et la supervision de medecins-service
-        run: bash .github/scripts/verifier-pile.sh
+        run: bash ../.github/scripts/verifier-pile.sh
       - name: Journaux en cas d'échec
         if: failure()
         run: |

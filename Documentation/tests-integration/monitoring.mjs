@@ -1,7 +1,7 @@
 // Vérifie sur la pile réelle que Prometheus lit chaque service et que Grafana a chargé le tableau de bord.
 // Usage : node monitoring.mjs   (pile lancée avec docker-compose.monitoring.yml)
-const PROM = 'http://localhost:9090', GRAFANA = 'http://localhost:3000';
-const SERVICES = ['dossiers-patients-service', 'medecins-service', 'rabbitmq'];
+const PROM = `http://localhost:${process.env.PROMETHEUS_PORT ?? 9090}`, GRAFANA = `http://localhost:${process.env.GRAFANA_PORT ?? 3000}`;
+const SERVICES = ['dossiers-patients-service', 'medecins-service', 'utilisateurs-service', 'rendezvous-service', 'analytique-service', 'rabbitmq'];
 let ko = 0;
 const verif = (lib, cond, detail = '') => { if (!cond) ko++; console.log(`${cond ? 'OK   ' : 'ÉCHEC'} ${lib}${detail !== '' ? ' — ' + detail : ''}`); };
 const valeur = async (q) => {
