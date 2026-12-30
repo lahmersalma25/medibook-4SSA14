@@ -8,9 +8,9 @@ Fichier : `.github/workflows/ci.yml`. À chaque push sur `main` ou sur la branch
 |---|---|
 | Tests backend | Compilation et tests de chaque microservice, en parallèle |
 | Front-end | Tests et build Angular |
-| Intégration | Construit toutes les images, démarre la pile avec Docker Compose, puis lance `tests-integration/integration.mjs --panne`, `monitoring.mjs` et `.github/scripts/verifier-pile.sh` |
+| Intégration | Construit toutes les images, démarre la pile avec Docker Compose, puis lance `tests-integration/rendezvous.mjs`, `integration.mjs --panne`, `monitoring.mjs` et `.github/scripts/verifier-pile.sh` |
 
-L'intégration ne démarre que si tous les tests passent. Seul rendezvous-service y est simulé.
+L'intégration ne démarre que si tous les tests passent. Les quatre microservices y sont réels, rien n'est simulé.
 Il s'agit d'intégration continue (CI) : aucun déploiement automatique n'est fait.
 
 ## 2. Surveillance (Prometheus et Grafana)

@@ -1,13 +1,13 @@
-// Intégration RÉELLE dossiers-patients-service (Hiba) <-> medecins-service (Salma) et utilisateurs-service (Khalil), sur Docker :
+// Intégration RÉELLE de dossiers-patients-service (Hiba) avec medecins-service (Salma), utilisateurs-service (Khalil)
+// et rendezvous-service (Fatma), sur Docker. Rien n'est simulé :
 // Keycloak, Gateway, Eureka, RabbitMQ, PostgreSQL et MySQL réels.
-// Seul rendezvous-service est simulé (stubs-collegues.mjs, à lancer avant).
+// Tous les services doivent être enregistrés dans Eureka.
 // Usage : node integration.mjs            tous les contrôles
 //         node integration.mjs --panne    ajoute l'arrêt puis le redémarrage de medecins-service
 import { execSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-const GW = 'http://localhost:8085', KC = 'http://localhost:8099', MQ = 'http://localhost:15672/api';
-const RDV = Math.floor(Date.now() / 1000); // numéro nouveau à chaque lancement
+const GW = 'http://localhost:8085', KC = 'http://localhost:8099';
 let ok = 0, ko = 0;
 const verif = (lib, cond, detail = '') => { cond ? ok++ : ko++; console.log(`${cond ? 'OK   ' : 'ÉCHEC'} ${lib}${detail ? ' — ' + detail : ''}`); };
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -25,14 +25,6 @@ async function api(methode, chemin, tok, corps) {
   const t = await r.text(); let j; try { j = JSON.parse(t); } catch { j = t; }
   return { s: r.status, j };
 }
-async function mq(methode, chemin, corps) {
-  const r = await fetch(MQ + chemin, { method: methode, body: corps && JSON.stringify(corps),
-    headers: { Authorization: 'Basic ' + Buffer.from('guest:guest').toString('base64'), 'Content-Type': 'application/json' } });
-  const t = await r.text(); try { return JSON.parse(t); } catch { return t; }
-}
-const publier = (cle, payload) => mq('POST', '/exchanges/%2F/medibook.rendezvous.exchange/publish',
-  { properties: { content_type: 'application/json' }, routing_key: cle, payload: JSON.stringify(payload), payload_encoding: 'string' });
-
 console.log('--- Un seul Keycloak et une seule Gateway pour les deux services ---');
 const [med, patient, patient2, admin] = await Promise.all(['dr.bensalah', 'patient1', 'patient2', 'admin1'].map(jeton));
 const moi = (await api('GET', '/api/medecins/moi', med)).j;
@@ -72,23 +64,27 @@ verif('Les refus n\'ont rien enregistré', (await nombre()) === avant + 1);
 verif('Patient 501 lit sa consultation, patient 502 est refusé (403)',
   (await api('GET', `/api/consultations/${c.j.id}`, patient)).s === 200 && (await api('GET', `/api/consultations/${c.j.id}`, patient2)).s === 403);
 
-console.log('--- RabbitMQ : un même exchange, chaque service lit ses événements ---');
-const jour = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
-const creneaux = async () => (await api('GET', `/api/medecins/${moi.id}/disponibilites?du=${jour(0)}&au=${jour(20)}`, med)).j;
-const libre = (await creneaux()).find((x) => x.statut === 'LIBRE');
-const statut = async () => (await creneaux()).find((x) => x.id === libre.id)?.statut;
-const evt = { rendezVousId: RDV, disponibiliteId: libre.id, medecinId: moi.id };
-await publier('rendezvous.cree', { type: 'rendezvous.cree', patientId: '501', ...evt });
-verif('rendezvous.cree → medecins-service réserve le créneau', !!(await attendre(async () => (await statut()) === 'RESERVEE')));
-const suivi = async () => (await api('GET', `/api/dossiers-patients/${id}/suivis-rendez-vous`, med)).j.find((x) => x.rendezVousId === RDV);
-verif('…et dossiers-patients-service n\'est pas concerné', !(await suivi()));
-await publier('rendezvous.termine', { eventId: `it-${RDV}`, patientId: 501, dateRendezVous: '2026-12-29T09:00:00', statut: 'TERMINE', ...evt });
-verif('rendezvous.termine → suivi « à documenter » dans le dossier', (await attendre(suivi))?.statut === 'A_DOCUMENTER');
-r = await consulter({ rendezVousId: RDV });
-verif('Consultation liée au rendez-vous → suivi « documenté »', r.s === 201 && (await suivi())?.statut === 'DOCUMENTE', `statut ${r.s}`);
-await publier('rendezvous.annule', { type: 'rendezvous.annule', patientId: '501', ...evt });
-verif('rendezvous.annule → le créneau redevient libre', !!(await attendre(async () => (await statut()) === 'LIBRE')));
-
+console.log('--- Réservation réelle et suivi du patient ---');
+const jour = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+const creneaux = async () => (await api('GET', `/api/medecins/${moi.id}/disponibilites?du=${jour(1)}&au=${jour(20)}`, med)).j;
+const libre = (await creneaux()).find(x => x.statut === 'LIBRE');
+if (!libre) throw new Error('Prévoir un créneau libre dans les vingt prochains jours');
+const reservation = await api('POST', '/api/rendezvous', patient, { disponibiliteId: libre.id, motif: 'Contrôle de démonstration' });
+verif('Création du rendez-vous', reservation.s === 201);
+if (reservation.s === 201) {
+  const chemin = '/api/rendezvous/' + reservation.j.id + '/statut';
+  const statut = async () => (await creneaux()).find(x => x.id === libre.id)?.statut;
+  verif('Créneau réservé', (await statut()) === 'RESERVEE');
+  verif('Annulation par le patient', (await api('PATCH', chemin, patient, { statut: 'ANNULE' })).s === 200);
+  verif('Créneau libéré', !!(await attendre(async () => (await statut()) === 'LIBRE')));
+}
+if (process.env.RDV_TERMINE) {
+  const RDV = Number(process.env.RDV_TERMINE);
+  const suivi = async () => (await api('GET', `/api/dossiers-patients/${id}/suivis-rendez-vous`, med)).j.find(x => x.rendezVousId === RDV);
+  verif('Suivi à documenter', (await attendre(suivi))?.statut === 'A_DOCUMENTER');
+  r = await consulter({ rendezVousId: RDV });
+  verif('Consultation liée au rendez-vous', r.s === 201 && (await suivi())?.statut === 'DOCUMENTE');
+}
 if (process.argv.includes('--panne')) {
   console.log('--- Panne : medecins-service arrêté ---');
   const compose = (x) => execSync(`docker compose ${x}`, { cwd: fileURLToPath(new URL('../..', import.meta.url)), stdio: 'pipe' });

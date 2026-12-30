@@ -12,7 +12,7 @@ domaine métier, chacun avec sa propre base de données.
 |---|---|
 | Khalil Ben Othmen | **Gestion des Utilisateurs (`utilisateurs-service`)** — implémenté dans ce dépôt |
 | Salma Lahmer | **Médecins et Disponibilités (`medecins-service`)** — implémenté dans ce dépôt |
-| Fatma Ben Tarjem | Rendez-vous (`rendezvous-service`) |
+| Fatma Ben Tarjem | [Rendez-vous (`rendezvous-service`)](Documentation/rendezvous-service.md) |
 | Hiba Ghrandi | **Gestion des Dossiers Patients (`dossiers-patients-service`)** — implémenté dans ce dépôt |
 | Collectif | Analytique et aide à la décision (technologie avancée), infrastructure |
 
@@ -62,6 +62,7 @@ MediBook/
 │   ├── medecins-service.md    dossier de conception du microservice Médecins
 │   ├── dossiers-patients-service.md  dossier de conception du microservice Dossiers patients
 │   ├── utilisateurs-service.md  dossier de conception du microservice Utilisateurs
+│   ├── rendezvous-service.md    conception du microservice Rendez-vous
 │   └── tests-integration/     test réel Dossiers patients ↔ Médecins
 ├── docker/                    realm Keycloak, script d'init PostgreSQL, configuration Prometheus et Grafana
 ├── .github/                   intégration continue (GitHub Actions)

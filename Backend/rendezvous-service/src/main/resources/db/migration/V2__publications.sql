@@ -1,0 +1,6 @@
+CREATE TABLE publication (
+    id VARCHAR(255) PRIMARY KEY,
+    cle VARCHAR(255) NOT NULL,
+    contenu VARCHAR(2000) NOT NULL,
+    creation TIMESTAMP NOT NULL
+);
