@@ -1,0 +1,9 @@
+# Configuration centralisée de analytique-service (prioritaire sur son application.yml)
+medibook:
+  analytique:
+    taux-annulation: 0.3        # alerte à partir de 30 % de rendez-vous annulés ou refusés
+    minimum-rendez-vous: 5      # pas d'alerte sur trop peu de rendez-vous
+    part-affluence: 0.2         # tranche horaire signalée à partir de 20 % des demandes
+info:
+  configuration:
+    source: config-server

@@ -1,0 +1,82 @@
+scalar Date
+
+type Query {
+    "Indicateurs d'une période (par défaut : 30 jours avant et après aujourd'hui). ADMIN : tous les médecins, ou un seul avec medecinId. MEDECIN : uniquement les siens."
+    tableauDeBord(du: Date, au: Date, medecinId: ID): TableauDeBord!
+}
+
+type Mutation {
+    "ADMIN. Relit les rendez-vous existants : utile au premier démarrage, avant l'arrivée des événements."
+    reprendreHistorique: Reprise!
+}
+
+"Chaque champ n'est calculé que s'il est demandé."
+type TableauDeBord {
+    du: Date!
+    au: Date!
+    medecinId: ID
+    totaux: Totaux!
+    parJour: [Jour!]!
+    parMedecin(limite: Int = 10): [ActiviteMedecin!]!
+    "Demandes par jour de la semaine et par heure"
+    affluence: [Affluence!]!
+    recommandations: [Recommandation!]!
+}
+
+type Totaux {
+    rendezVous: Int!
+    enAttente: Int!
+    confirmes: Int!
+    termines: Int!
+    annules: Int!
+    refuses: Int!
+    consultations: Int!
+    "Part des rendez-vous annulés ou refusés, entre 0 et 1"
+    tauxAnnulation: Float!
+}
+
+type Jour {
+    jour: Date!
+    "Rendez-vous en attente, confirmés ou terminés"
+    maintenus: Int!
+    "Rendez-vous annulés ou refusés"
+    perdus: Int!
+}
+
+type ActiviteMedecin {
+    praticien: Praticien!
+    rendezVous: Int!
+    termines: Int!
+    perdus: Int!
+    tauxAnnulation: Float!
+}
+
+"Lu dans medecins-service (OpenFeign), en un seul appel pour toute la liste."
+type Praticien {
+    id: ID!
+    nom: String!
+    specialite: String
+}
+
+type Affluence {
+    "1 = lundi, 7 = dimanche"
+    jourSemaine: Int!
+    heure: Int!
+    demandes: Int!
+}
+
+enum Priorite { HAUTE MOYENNE INFORMATION }
+
+enum Sujet { CONFIRMATION ANNULATION COMPTE_RENDU AFFLUENCE }
+
+type Recommandation {
+    priorite: Priorite!
+    sujet: Sujet!
+    constat: String!
+    conseil: String!
+    praticien: Praticien
+}
+
+type Reprise {
+    rendezVous: Int!
+}
