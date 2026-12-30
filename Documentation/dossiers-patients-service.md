@@ -70,6 +70,6 @@ Test réel : [tests-integration](tests-integration/README.md).
 
 ## 6. Limites connues
 
-- rendezvous-service n'est pas encore dans le dépôt : sans lui, lier une consultation à un rendez-vous répond 503.
+- si rendezvous-service est arrêté, lier une consultation à un rendez-vous répond 503.
 - Un médecin peut lire tous les dossiers. Le limiter à ses patients demande rendezvous-service.
 - Si RabbitMQ est arrêté, la consultation est enregistrée mais le message `consultation.ajoutee` est perdu.
