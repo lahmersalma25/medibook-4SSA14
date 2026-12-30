@@ -26,3 +26,6 @@ services:
     environment:
       JAVA_TOOL_OPTIONS: "-Xmx128m -XX:+UseSerialGC"
       TRACING_SAMPLING: "0"
+  rendezvous-service:
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xmx160m -XX:+UseSerialGC"
