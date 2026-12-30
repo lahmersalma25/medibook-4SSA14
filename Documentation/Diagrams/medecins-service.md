@@ -66,7 +66,7 @@ sequenceDiagram
     participant RDV as rendezvous-service
     participant MED as medecins-service
     participant MQ as RabbitMQ
-    participant NOT as notifications-service
+    participant ANA as analytique-service
 
     Patient->>GW: POST /api/rendezvous (JWT patient)
     GW->>GW: valide le JWT (Keycloak JWKS)
@@ -79,7 +79,7 @@ sequenceDiagram
         MED--)MQ: disponibilite.reservee (après commit)
         RDV-->>Patient: 201 Created
         RDV--)MQ: rendezvous.cree
-        MQ--)NOT: prépare la confirmation
+        MQ--)ANA: met à jour les statistiques
         MQ--)MED: rendezvous.cree (idempotent : déjà RESERVEE)
     else pris entre-temps (double réservation)
         MED-->>RDV: 409 Conflict (Problem Details)

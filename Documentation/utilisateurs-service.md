@@ -78,11 +78,11 @@ Pour créer la fiche d'un médecin, copier son identifiant Keycloak depuis la pa
 | Appelle | Keycloak | HTTP synchrone | Création, rôle, activation, jetons |
 | Appelé par | `medecins-service` | OpenFeign synchrone | `GET /api/utilisateurs/{uuid}` : compte actif avec le rôle MEDECIN |
 | Appelé par | `dossiers-patients-service` | OpenFeign synchrone | `GET /api/utilisateurs/{numéro}` : le compte est un PATIENT |
-| Appelé par | `rendezvous-service` (à intégrer) | OpenFeign synchrone | `GET /api/utilisateurs/{id}` : patient actif |
+| Appelé par | `rendezvous-service` | OpenFeign synchrone | `GET /api/utilisateurs/{id}` : patient actif |
 | Publie | RabbitMQ, exchange `medibook.utilisateurs.exchange` (topic), clé `utilisateur.ferme` | Asynchrone | `eventId`, `utilisateurId` (numéro), `keycloakId`, `role`, `occurredAt` |
 
-`utilisateur.ferme` est publié quand un compte est désactivé ou supprimé. rendezvous-service pourra ainsi annuler ses
-rendez-vous à venir.
+`utilisateur.ferme` est publié quand un compte est désactivé ou supprimé. rendezvous-service annule alors les
+rendez-vous à venir du patient.
 
 ## Cas de panne
 
