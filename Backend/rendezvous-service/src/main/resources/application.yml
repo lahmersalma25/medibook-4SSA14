@@ -1,6 +1,8 @@
 server:
   port: 8087
 spring:
+  config:
+    import: optional:configserver:${CONFIG_SERVER_URL:http://localhost:8888}
   application:
     name: rendezvous-service
   datasource:
@@ -14,3 +16,12 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
