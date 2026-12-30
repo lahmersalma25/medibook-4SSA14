@@ -1,0 +1,16 @@
+server:
+  port: 8087
+spring:
+  application:
+    name: rendezvous-service
+  datasource:
+    url: ${DB_RENDEZVOUS_URL:jdbc:postgresql://localhost:5435/rendezvous_db}
+    username: ${DB_RENDEZVOUS_USER:rendezvous}
+    password: ${DB_RENDEZVOUS_PASSWORD:rendezvous}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  mvc:
+    problemdetails:
+      enabled: true
