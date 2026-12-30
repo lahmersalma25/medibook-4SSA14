@@ -81,7 +81,9 @@ jobs:
           done
           sleep 35   # délai de rafraîchissement du cache Eureka des clients
       - name: Vérifier la communication entre les services, puis une panne
-        run: node ../Documentation/tests-integration/integration.mjs --panne
+        run: |
+          node ../Documentation/tests-integration/analytique.mjs
+          node ../Documentation/tests-integration/integration.mjs --panne
       - name: Vérifier que Prometheus voit tous les services
         run: node ../Documentation/tests-integration/monitoring.mjs
       - name: Vérifier la sécurité et la supervision de medecins-service
