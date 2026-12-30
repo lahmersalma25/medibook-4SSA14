@@ -117,6 +117,8 @@ curl -H "Authorization: Bearer $TOKEN" "http://localhost:8085/api/medecins?speci
 
 La collection [Documentation/Postman](Documentation/Postman/MediBook-medecins-service.postman_collection.json)
 déroule le scénario complet (jetons, recherche, créneaux, réservation, double réservation 409…).
+Celle des [Utilisateurs](Documentation/Postman/MediBook-utilisateurs-service.postman_collection.json) couvre l'inscription,
+la connexion, les droits et l'administration des comptes, puis supprime les comptes qu'elle a créés.
 
 ### Sans Docker (développement du microservice)
 
@@ -138,8 +140,8 @@ d'un Keycloak sur `localhost:8099` (realm `medibook`).
 cd Backend/medecins-service && mvn test   # 27 tests : PostgreSQL et broker AMQP embarqués, WireMock
 cd Backend/dossiers-patients-service && mvn test   # 47 tests : H2, faux serveur HTTP, sécurité, messages
 cd Backend/api-gateway      && mvn test   # 18 tests : sécurité, repli, rate limiting
-cd Backend/utilisateurs-service && mvn test   # 9 tests : règles métier, droits, contrat JSON
-cd Frontend                 && npm test -- --watch=false   # 27 tests
+cd Backend/utilisateurs-service && mvn test   # 10 tests : règles métier, droits, contrat JSON, Swagger
+cd Frontend                 && npm test -- --watch=false   # 32 tests
 ```
 
 ### Intégration continue
