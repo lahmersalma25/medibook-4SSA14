@@ -80,6 +80,10 @@
                       <button type="button" class="creneau" [class]="c.statut.toLowerCase()" (click)="ouvrirCreneau(c)">
                         <time>{{ heure(c.heureDebut) }}</time> <span>{{ libelles[c.statut] }}</span>
                       </button>
+                    } @else if (peutReserver(c)) {
+                      <button type="button" class="creneau libre" (click)="ouvrirReservation(c)">
+                        <time>{{ heure(c.heureDebut) }}</time> <span>Réserver</span>
+                      </button>
                     } @else {
                       <div class="creneau" [class]="c.statut.toLowerCase()">
                         <time>{{ heure(c.heureDebut) }}</time> <span>{{ libelles[c.statut] }}</span>
@@ -93,7 +97,7 @@
         </div>
       }
       @if (auth.role() === 'PATIENT') {
-        <p class="small text-secondary mt-3 mb-0"><i class="bi bi-info-circle me-1"></i>Cette page montre les disponibilités. La réservation se fait dans le module Rendez-vous de MediBook.</p>
+        <p class="small text-secondary mt-3 mb-0"><i class="bi bi-info-circle me-1"></i>Choisissez un créneau libre pour demander un rendez-vous.</p>
       }
     </div>
   </section>
@@ -124,6 +128,20 @@
             </div>
           </form>
         }
+      </app-modale>
+    }
+    @case ('reservation') {
+      @let c = choisi()!;
+      <app-modale titre="Demander un rendez-vous" icone="bi-calendar-plus" (fermer)="ouvrir(null)">
+        <p>Dr {{ m.prenom }} {{ m.nom }}, le {{ c.date | date: 'EEEE d MMMM' }} de {{ heure(c.heureDebut) }} à {{ heure(c.heureFin) }}.</p>
+        <form (ngSubmit)="reserver()" novalidate>
+          <label class="form-label" for="r-motif">Motif de la consultation <span class="text-danger">*</span></label>
+          <textarea class="form-control" id="r-motif" rows="3" maxlength="500" [formControl]="motifReservation"
+                    [class.is-invalid]="motifReservation.invalid && motifReservation.touched"></textarea>
+          @if (motifReservation.invalid && motifReservation.touched) { <div class="invalid-feedback">Indiquez pourquoi vous consultez.</div> }
+          <ng-container [ngTemplateOutlet]="message" />
+          <div class="d-flex justify-content-end gap-2 mt-4"><button type="submit" class="btn btn-primary" [disabled]="occupe()">Demander ce rendez-vous</button></div>
+        </form>
       </app-modale>
     }
     @case ('ajout') {

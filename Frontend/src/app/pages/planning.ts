@@ -9,10 +9,11 @@ import { ThemeService } from '../core/theme.service';
 import { depuisIso, heure, isoLocal, lundiCourant, plusJours } from '../core/dates';
 import { messageErreur } from '../core/erreurs';
 import { Creneau, Medecin, Statut } from '../core/modeles';
+import { RendezVousApiService } from '../rendezvous/rendezvous-api.service';
 import { ChargementComponent } from '../shared/chargement.component';
 import { Modale } from '../shared/modale';
 
-type Fenetre = 'creneau' | 'ajout' | 'lot' | 'suppression' | null;
+type Fenetre = 'creneau' | 'ajout' | 'lot' | 'suppression' | 'reservation' | null;
 
 const JOURS = [
   ['MONDAY', 'Lundi'], ['TUESDAY', 'Mardi'], ['WEDNESDAY', 'Mercredi'], ['THURSDAY', 'Jeudi'],
@@ -31,6 +32,7 @@ export class Planning implements OnInit {
   readonly id = input<string>();
 
   private readonly api = inject(ApiService);
+  private readonly rendezVous = inject(RendezVousApiService);
   private readonly router = inject(Router);
   private readonly fb = inject(FormBuilder).nonNullable;
   protected readonly auth = inject(AuthService);
@@ -80,6 +82,8 @@ export class Planning implements OnInit {
     jours: this.fb.array([true, true, true, true, true, false, false]),
   });
 
+  protected readonly motifReservation = this.fb.control('', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(500)]);
+
   /** Numéro de la dernière demande : une réponse en retard d'une autre semaine est ignorée. */
   private demande = 0;
 
@@ -102,6 +106,19 @@ export class Planning implements OnInit {
     this.choisi.set(c);
     this.formCreneau.setValue({ date: c.date, heureDebut: heure(c.heureDebut), heureFin: heure(c.heureFin), motif: c.motif ?? '' });
     this.ouvrir('creneau');
+  }
+  protected peutReserver(c: Creneau): boolean {
+    return this.auth.role() === 'PATIENT' && c.statut === 'LIBRE' && new Date(`${c.date}T${c.heureDebut}`) > new Date();
+  }
+  protected ouvrirReservation(c: Creneau): void {
+    this.choisi.set(c);
+    this.motifReservation.reset();
+    this.ouvrir('reservation');
+  }
+  protected reserver(): void {
+    if (this.motifReservation.invalid) return this.motifReservation.markAsTouched();
+    this.executer(this.rendezVous.reserver(this.choisi()!.id, this.motifReservation.value.trim()),
+      () => 'Demande envoyée. Le médecin doit encore la confirmer : suivez-la dans « Mes rendez-vous ».');
   }
   protected ouvrirAjout(): void {
     this.formCreneau.reset({ date: this.premierJour(), heureDebut: '14:00', heureFin: '', motif: '' });
@@ -178,7 +195,11 @@ export class Planning implements OnInit {
         this.info.set(succes(r));
         this.charger();
       },
-      error: (e) => { this.occupe.set(false); this.erreurAction.set(messageErreur(e)); },
+      error: (e) => {
+        this.occupe.set(false);
+        this.erreurAction.set(messageErreur(e));
+        if (this.fenetre() === 'reservation') this.charger(); // le créneau vient peut-être d'être pris
+      },
     });
   }
 

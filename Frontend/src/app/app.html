@@ -1,5 +1,5 @@
 <a class="evitement" href="#contenu">Aller au contenu</a>
-<nav class="navbar navbar-expand-md navbar-dark bg-primary shadow-sm sticky-top d-print-none">
+<nav class="navbar navbar-expand-xl navbar-dark bg-primary shadow-sm sticky-top d-print-none">
   <div class="container">
     <a class="navbar-brand fw-bold d-flex align-items-center gap-2" routerLink="/">
       <i class="bi bi-heart-pulse-fill"></i> MediBook
@@ -13,6 +13,11 @@
           <li class="nav-item">
             <a class="nav-link" routerLink="/medecins" routerLinkActive="active" (click)="menuOuvert.set(false)">
               <i class="bi bi-search-heart me-1"></i>Praticiens
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" routerLink="/rendez-vous" routerLinkActive="active" (click)="menuOuvert.set(false)">
+              <i class="bi bi-calendar-check me-1"></i>{{ auth.role() === 'PATIENT' ? 'Mes rendez-vous' : auth.role() === 'MEDECIN' ? 'Mon agenda' : 'Rendez-vous' }}
             </a>
           </li>
         }
@@ -44,6 +49,13 @@
           <li class="nav-item">
             <a class="nav-link" routerLink="/specialites" routerLinkActive="active" (click)="menuOuvert.set(false)">
               <i class="bi bi-tags me-1"></i>Spécialités
+            </a>
+          </li>
+        }
+        @if (auth.admin() || auth.role() === 'MEDECIN') {
+          <li class="nav-item">
+            <a class="nav-link" routerLink="/statistiques" routerLinkActive="active" (click)="menuOuvert.set(false)">
+              <i class="bi bi-bar-chart me-1"></i>Statistiques
             </a>
           </li>
         }

@@ -56,6 +56,14 @@ export const routes: Routes = [
     loadComponent: () => import('./utilisateurs/comptes.component').then((m) => m.ComptesComponent),
   },
   {
+    path: 'rendez-vous', canActivate: [accesGuard], title: 'Rendez-vous - MediBook',
+    loadComponent: () => import('./rendezvous/rendezvous.component').then((m) => m.RendezVousComponent),
+  },
+  {
+    path: 'statistiques', canActivate: [accesGuard], data: { roles: ['ADMIN', 'MEDECIN'] }, title: 'Statistiques - MediBook',
+    loadComponent: () => import('./statistiques/statistiques.component').then((m) => m.StatistiquesComponent),
+  },
+  {
     path: 'architecture', title: 'Comment ça marche - MediBook',
     loadComponent: () => import('./pages/architecture.component').then((m) => m.ArchitectureComponent),
   },
