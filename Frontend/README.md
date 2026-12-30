@@ -1,15 +1,16 @@
 # Front-end MediBook (Angular 21)
 
-Application cliente des microservices **Médecins et Disponibilités** et **Dossiers patients**. Elle ne connaît que la Gateway
+Application cliente des microservices **Médecins et Disponibilités**, **Dossiers patients** et **Utilisateurs**. Elle ne connaît que la Gateway
 (`http://localhost:8085`) et Keycloak (`http://localhost:8099`, realm `medibook`, client public `medibook-frontend`,
 Authorization Code + PKCE). Les adresses sont dans `src/app/core/config.ts`.
 
 | Rôle | Écrans |
 |---|---|
+| Visiteur | Inscription (`/inscription`) : crée un compte patient, puis connexion par Keycloak |
 | Tous | Recherche de praticiens (nom, spécialité, ville, date libre), profil et semaine de créneaux |
 | PATIENT | Mon dossier médical, en lecture seule |
 | MEDECIN | Dossiers patients : créer, modifier, ajouter une consultation ; Mon planning : générer, ajouter, modifier, bloquer, supprimer des créneaux ; modifier son profil |
-| ADMIN | Idem pour tous les médecins ; créer, désactiver, supprimer un médecin ; gérer les spécialités |
+| ADMIN | Idem pour tous les médecins ; créer, désactiver, supprimer un médecin ; gérer les spécialités ; gérer les comptes (`/comptes`) : rechercher, créer, modifier, changer le rôle, désactiver, supprimer |
 
 La prise de rendez-vous n'est pas ici : elle appartient au microservice Rendez-vous.
 

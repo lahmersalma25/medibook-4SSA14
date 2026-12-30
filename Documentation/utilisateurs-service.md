@@ -46,6 +46,10 @@ Les numéros 1 à 999 sont réservés aux comptes de démonstration.
 Réponse d'un compte : `{ "id": 501, "keycloakId": "…", "nom": "Mansour", "prenom": "Lina", "email": "…", "telephone": null,
 "role": "PATIENT", "roles": ["PATIENT"], "actif": true, "dateCreation": "…" }`
 
+Chaque opération est décrite dans le Swagger unifié (`http://localhost:8085/swagger-ui.html`, liste « utilisateurs-service ») :
+rôles, codes de retour, format des erreurs et exemples. Pour un scénario complet, exécuter la collection
+[Postman](Postman/MediBook-utilisateurs-service.postman_collection.json) dans l'ordre.
+
 ### Droits
 
 | Action | PATIENT | MEDECIN | ADMIN | SERVICE | Sans jeton |
@@ -56,6 +60,16 @@ Réponse d'un compte : `{ "id": 501, "keycloakId": "…", "nom": "Mansour", "pre
 | Lister, créer, changer rôle ou statut, supprimer | 403 | 403 | ✅ | 403 | 401 |
 
 MEDECIN et SERVICE peuvent lire un compte, car les autres microservices relaient le jeton de l'appelant pour vérifier un patient.
+
+## Écrans Angular
+
+| Page | Accès | Rôle |
+|---|---|---|
+| `/inscription` | public | Créer un compte patient |
+| `/comptes` | ADMIN | Rechercher, créer, modifier, changer le rôle, désactiver, supprimer |
+
+Un administrateur ne peut ni se désactiver, ni se supprimer, ni changer son propre rôle : les boutons sont masqués et l'API répond 409.
+Pour créer la fiche d'un médecin, copier son identifiant Keycloak depuis la page des comptes.
 
 ## Interactions
 
@@ -83,7 +97,7 @@ rendez-vous à venir.
 
 ```bash
 docker compose up -d --build                          # pile complète, depuis la racine
-cd Backend/utilisateurs-service && mvn test           # 9 tests : règles métier, droits, contrat JSON
+cd Backend/utilisateurs-service && mvn test           # 10 tests : règles métier, droits, contrat JSON, Swagger
 ```
 
 Pour lancer le service hors de Docker, démarrer d'abord sa base, RabbitMQ et Keycloak :

@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { accesGuard } from './core/auth';
+import { accesGuard, visiteurGuard } from './core/auth';
 import { Accueil } from './pages/accueil';
 import { EspacePraticiens } from './pages/espace-praticiens';
 
@@ -46,6 +46,14 @@ export const routes: Routes = [
   {
     path: 'patient/mon-dossier', canActivate: [accesGuard], data: { roles: ['PATIENT'] }, title: 'Mon dossier - MediBook',
     loadComponent: () => import('./dossiers/mon-dossier.component').then((m) => m.MonDossierComponent),
+  },
+  {
+    path: 'inscription', canActivate: [visiteurGuard], title: 'Créer un compte - MediBook',
+    loadComponent: () => import('./utilisateurs/inscription.component').then((m) => m.InscriptionComponent),
+  },
+  {
+    path: 'comptes', canActivate: [accesGuard], data: { roles: ['ADMIN'] }, title: 'Comptes - MediBook',
+    loadComponent: () => import('./utilisateurs/comptes.component').then((m) => m.ComptesComponent),
   },
   {
     path: 'architecture', title: 'Comment ça marche - MediBook',
