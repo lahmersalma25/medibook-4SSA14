@@ -29,5 +29,5 @@ spring.security.oauth2.resourceserver.jwt:
 medibook.security.claim-utilisateur-id: utilisateur_id
 # Mêmes endpoints Actuator qu'en réel (config-server) ; l'indicateur RabbitMQ est coupé car aucun broker en test
 management:
-  endpoints.web.exposure.include: health,info,metrics
+  endpoints.web.exposure.include: health,info,metrics,prometheus
   health.rabbit.enabled: false
