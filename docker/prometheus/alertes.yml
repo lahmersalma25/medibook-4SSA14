@@ -1,0 +1,27 @@
+groups:
+  - name: medecins-service
+    rules:
+      - alert: MedecinsServiceIndisponible
+        expr: absent(up{job="medecins-service"} == 1)
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: Aucune instance de medecins-service ne répond
+
+      - alert: MedecinsServiceErreurs5xx
+        expr: >-
+          sum(rate(http_server_requests_seconds_count{job="medecins-service",uri!~"/actuator.*",status=~"5.."}[5m]))
+          / sum(rate(http_server_requests_seconds_count{job="medecins-service",uri!~"/actuator.*"}[5m])) > 0.05
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: Plus de 5 % des requêtes de medecins-service échouent (5xx)
+
+      - alert: CircuitUtilisateursOuvert
+        expr: max(resilience4j_circuitbreaker_state{job="medecins-service",name="utilisateurs",state="open"}) == 1
+        labels:
+          severity: warning
+        annotations:
+          summary: Circuit breaker ouvert, le service Utilisateurs ne répond plus

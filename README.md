@@ -59,8 +59,10 @@ MediBook/
 │   ├── medecins-service.md    dossier de conception du microservice Médecins
 │   ├── dossiers-patients-service.md  dossier de conception du microservice Dossiers patients
 │   └── tests-integration/     test réel Dossiers patients ↔ Médecins
-├── docker/                    realm Keycloak importé, script d'init PostgreSQL
+├── docker/                    realm Keycloak, script d'init PostgreSQL, configuration Prometheus et Grafana
+├── .github/                   intégration continue (GitHub Actions)
 ├── docker-compose.yml
+├── docker-compose.monitoring.yml  supervision Prometheus + Grafana
 ├── docker-compose.hub.yml     variante Docker Hub / KillerCoda
 └── README.md
 ```
@@ -77,6 +79,12 @@ Sur un poste avec peu de mémoire (Docker Desktop à 2 Go), JVM plafonnées et s
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.leger.yml up -d --build
+```
+
+Avec la supervision de medecins-service (Prometheus <http://localhost:9090>, Grafana <http://localhost:3000>, admin / admin) :
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.monitoring.yml up -d --build
 ```
 
 Puis : application <http://localhost:4200> · Eureka <http://localhost:8761> · Swagger unifié <http://localhost:8085/swagger-ui.html> ·
@@ -124,6 +132,11 @@ cd Backend/dossiers-patients-service && mvn test   # 43 tests : H2, faux serveur
 cd Backend/api-gateway      && mvn test   # 15 tests : sécurité, repli, rate limiting
 cd Frontend                 && npm test -- --watch=false   # 27 tests
 ```
+
+### Intégration continue
+
+À chaque push sur `main` ou `salma-lahmer` et à chaque pull request, [GitHub Actions](.github/workflows/ci.yml) lance les
+tests de tous les modules, puis démarre la pile Docker et contrôle les codes 200, 401 et 403, Prometheus et Grafana.
 
 ## Choix techniques principaux
 
