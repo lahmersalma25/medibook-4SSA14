@@ -2,9 +2,9 @@
 FROM maven:3.9-eclipse-temurin-17 AS build
 WORKDIR /app
 COPY pom.xml .
-RUN mvn -q -B dependency:go-offline
 COPY src ./src
-RUN mvn -q -B package -DskipTests
+# le cache Maven est partagé entre les constructions
+RUN --mount=type=cache,target=/root/.m2 mvn -B -ntp -q package -DskipTests
 
 # ---- Étape 2 : image d'exécution légère (JRE uniquement, utilisateur non root)
 FROM eclipse-temurin:17-jre-alpine
